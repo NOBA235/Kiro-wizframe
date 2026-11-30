@@ -36,29 +36,56 @@ const OUTCOME_TITLE: Record<string, string> = {
   complete: "Complete",
 };
 
+function powerCellTone(label: string): "amber" | "cyan" {
+  return /cyan/i.test(label) ? "cyan" : "amber";
+}
+
 export const { registry: playableRegistry } = defineRegistry(playableCatalog.catalog, {
   components: {
     PlayShell: ({ props, children }) => (
       <section
         aria-label={props.title}
-        className="w-full rounded-xl bg-[#0B0F14] p-5 text-[#E6EDF3] sm:p-7"
+        className="relative isolate mx-auto w-full max-w-[920px] overflow-hidden rounded-2xl border border-[#253747] bg-[#07111A] p-4 text-[#E7EEF4] shadow-[0_24px_70px_-32px_rgba(2,8,15,0.9)] sm:p-6 lg:p-7"
       >
-        <header className="mb-5 space-y-1">
-          <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">{props.title}</h2>
-          {props.subtitle ? (
-            <p className="max-w-[62ch] text-sm leading-relaxed text-[#9FB0C0]">{props.subtitle}</p>
-          ) : null}
-        </header>
-        <div className="grid gap-4">{children}</div>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_88%_0%,rgba(245,158,11,0.12),transparent_32%),linear-gradient(145deg,#0B1924_0%,#07111A_58%,#11150F_100%)]"
+        />
+        <div className="relative grid gap-4 sm:gap-5">
+          <header className="flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-end sm:justify-between sm:pb-5">
+            <div className="min-w-0 space-y-2">
+              <p className="m-0 inline-flex items-center gap-2 font-mono text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-[#FBBF24]">
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#F59E0B] shadow-[0_0_12px_rgba(245,158,11,0.75)]" />
+                {props.eyebrow}
+              </p>
+              <h2 className="m-0 text-xl font-semibold leading-tight tracking-tight text-white sm:text-2xl">
+                {props.title}
+              </h2>
+              {props.subtitle ? (
+                <p className="m-0 max-w-[64ch] text-xs leading-relaxed text-[#A7B6C4] sm:text-[0.8125rem]">
+                  {props.subtitle}
+                </p>
+              ) : null}
+            </div>
+            <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-[#344555] bg-[#0A141D]/80 px-3 py-1.5 font-mono text-[0.5625rem] font-semibold uppercase tracking-[0.12em] text-[#B8C5D0]">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#34D399]" />
+              Live simulation
+            </span>
+          </header>
+          <div className="grid gap-3 sm:gap-4">{children}</div>
+        </div>
       </section>
     ),
 
     Panel: ({ props, children }) => (
-      <section className="rounded-lg border border-[#1F2A37] bg-[#111821] p-4">
-        <h3 className="mb-3 font-mono text-[0.6875rem] font-semibold uppercase tracking-wider text-[#9FB0C0]">
-          {props.heading}
-        </h3>
-        <div className={`grid gap-3 ${COLUMN_CLASS[props.columns] ?? COLUMN_CLASS[2]}`}>
+      <section className="rounded-xl border border-[#263847] bg-[#0B1721]/90 p-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.025)] sm:p-4">
+        <header className="mb-3 flex items-center gap-2.5">
+          <span aria-hidden="true" className="h-4 w-1 rounded-full bg-[#D99A27]" />
+          <h3 className="m-0 font-mono text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#AEBCC8]">
+            {props.heading}
+          </h3>
+        </header>
+        <div className={`grid gap-2.5 sm:gap-3 ${COLUMN_CLASS[props.columns] ?? COLUMN_CLASS[2]}`}>
           {children}
         </div>
       </section>
@@ -69,12 +96,12 @@ export const { registry: playableRegistry } = defineRegistry(playableCatalog.cat
         type="button"
         data-tone={props.tone}
         data-highlight={props.highlight ? "true" : "false"}
-        className={`flex min-h-[56px] w-full cursor-pointer flex-col items-start justify-center gap-0.5 rounded-lg border px-4 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] ${
+        className={`flex min-h-[56px] w-full cursor-pointer flex-col items-start justify-center gap-1 rounded-xl border px-3.5 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] ${
           TONE_CLASS[props.tone] ?? TONE_CLASS.neutral
-        } ${props.highlight ? "ring-2 ring-[#34D399] ring-offset-2 ring-offset-[#111821]" : ""}`}
+        } ${props.highlight ? "ring-2 ring-[#34D399] ring-offset-2 ring-offset-[#0B1721]" : ""}`}
       >
-        <span className="text-sm font-semibold">{props.label}</span>
-        {props.hint ? <span className="text-xs opacity-75">{props.hint}</span> : null}
+        <span className="text-[0.8125rem] font-semibold leading-tight">{props.label}</span>
+        {props.hint ? <span className="text-[0.6875rem] leading-snug opacity-75">{props.hint}</span> : null}
       </button>
     ),
 
@@ -87,18 +114,18 @@ export const { registry: playableRegistry } = defineRegistry(playableCatalog.cat
           aria-valuemin={0}
           aria-valuemax={props.max}
           aria-valuenow={props.value}
-          className="space-y-2 rounded-lg border border-[#1F2A37] bg-[#0B0F14] p-3"
+          className="space-y-2.5 rounded-xl border border-[#243544] bg-[#08121A] p-3 sm:p-3.5"
         >
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-xs text-[#9FB0C0]">{props.label}</span>
-            <span className="font-mono text-sm font-semibold tabular-nums">
+            <span className="text-[0.6875rem] font-medium text-[#A7B6C4]">{props.label}</span>
+            <span className="font-mono text-[0.8125rem] font-semibold tabular-nums text-[#EEF3F7]">
               {props.value} / {props.max}
               {props.unit ? ` ${props.unit}` : ""}
             </span>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#1F2A37]">
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#1B2A35]">
             <div
-              className="h-full rounded-full bg-[#F59E0B] transition-[width] duration-200"
+              className="h-full rounded-full bg-gradient-to-r from-[#B87918] via-[#F59E0B] to-[#FCD34D] shadow-[0_0_16px_rgba(245,158,11,0.35)] transition-[width] duration-200"
               style={{ width: `${Math.round(ratio * 100)}%` }}
             />
           </div>
@@ -113,14 +140,16 @@ export const { registry: playableRegistry } = defineRegistry(playableCatalog.cat
           role="timer"
           aria-label={`${props.label}: ${props.seconds} seconds`}
           data-warning={warn ? "true" : "false"}
-          className={`rounded-lg border p-3 ${
-            warn ? "border-[#F87171] bg-[#2A1215]" : "border-[#1F2A37] bg-[#0B0F14]"
+          className={`rounded-xl border p-3.5 ${
+            warn ? "border-[#7F3436] bg-[#211214]" : "border-[#5A4825] bg-[#18170F]"
           }`}
         >
-          <span className="block text-xs text-[#9FB0C0]">{props.label}</span>
+          <span className="block font-mono text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-[#C4B78F]">
+            {props.label}
+          </span>
           <span
-            className={`font-mono text-3xl font-semibold tabular-nums ${
-              warn ? "text-[#FCA5A5]" : "text-[#E6EDF3]"
+            className={`mt-1 block font-mono text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums sm:text-[2rem] ${
+              warn ? "text-[#FCA5A5]" : "text-[#F5D58A]"
             }`}
           >
             {props.seconds}s
@@ -129,61 +158,94 @@ export const { registry: playableRegistry } = defineRegistry(playableCatalog.cat
       );
     },
 
-    DragToken: ({ props }) => (
-      <button
-        type="button"
-        draggable={!props.placed}
-        aria-disabled={props.placed}
-        aria-label={props.placed ? `${props.label} (placed)` : `${props.label}: drag to a slot, or click then click a slot`}
-        data-placed={props.placed ? "true" : "false"}
-        className={`flex min-h-[56px] w-full items-center gap-3 rounded-lg border px-3 py-2 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] ${
-          props.placed
-            ? "cursor-default border-dashed border-[#2B3A4A] bg-transparent text-[#5B6B7C]"
-            : "cursor-grab border-[#3B4D61] bg-[#16202B] text-[#E6EDF3] hover:border-[#F59E0B] active:cursor-grabbing"
-        }`}
-      >
-        <span
-          aria-hidden="true"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#0B0F14] font-mono text-sm font-bold text-[#F59E0B]"
+    DragToken: ({ props }) => {
+      const tone = powerCellTone(props.label);
+      const cyan = tone === "cyan";
+      return (
+        <button
+          type="button"
+          draggable={!props.placed}
+          aria-disabled={props.placed}
+          aria-label={props.placed ? `${props.label} (placed)` : `${props.label}: drag to a slot, or click then click a slot`}
+          data-placed={props.placed ? "true" : "false"}
+          className={`flex min-h-[58px] w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] ${
+            props.placed
+              ? "cursor-default border-dashed border-[#344451] bg-[#0B141C] text-[#81909C]"
+              : cyan
+                ? "cursor-grab border-[#286477] bg-[#0C1D25] text-[#E6EDF3] hover:border-[#50B9D1] active:cursor-grabbing"
+                : "cursor-grab border-[#785920] bg-[#1D1A12] text-[#E6EDF3] hover:border-[#FBBF24] active:cursor-grabbing"
+          }`}
         >
-          {props.glyph}
-        </span>
-        <span className="text-sm font-medium">{props.label}</span>
-        <span className="ml-auto text-xs text-[#9FB0C0]">{props.placed ? "Placed" : "Drag"}</span>
-      </button>
-    ),
+          <span
+            aria-hidden="true"
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-mono text-sm font-bold ${
+              cyan ? "bg-[#0B2730] text-[#67D2E7]" : "bg-[#302512] text-[#FBBF24]"
+            }`}
+          >
+            {props.glyph}
+          </span>
+          <span className="text-[0.8125rem] font-semibold">{props.label}</span>
+          <span className="ml-auto font-mono text-[0.5625rem] font-semibold uppercase tracking-wide text-[#A7B6C4]">
+            {props.placed ? "Secured" : "Drag / tap"}
+          </span>
+        </button>
+      );
+    },
 
-    DropSlot: ({ props }) => (
-      <button
-        type="button"
-        aria-label={`${props.label}: ${props.filled ? "filled" : "empty"}`}
-        data-filled={props.filled ? "true" : "false"}
-        className={`flex min-h-[72px] w-full flex-col items-start justify-center gap-0.5 rounded-lg border-2 px-4 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] ${
-          props.filled
-            ? "border-solid border-[#34D399] bg-[#052E22] text-[#6EE7B7]"
-            : "border-dashed border-[#3B4D61] bg-[#0B0F14] text-[#9FB0C0] hover:border-[#F59E0B]"
-        }`}
-      >
-        <span className="text-sm font-semibold">{props.label}</span>
-        <span className="text-xs opacity-80">{props.filled ? "Filled" : props.hint || "Empty"}</span>
-      </button>
-    ),
+    DropSlot: ({ props }) => {
+      const cyan = powerCellTone(props.label) === "cyan";
+      return (
+        <button
+          type="button"
+          aria-label={`${props.label}: ${props.filled ? "filled" : "empty"}`}
+          data-filled={props.filled ? "true" : "false"}
+          className={`flex min-h-[76px] w-full flex-col items-start justify-center gap-1 rounded-xl border px-3.5 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F59E0B] ${
+            props.filled
+              ? "border-[#2B785B] bg-[#0B231B] text-[#9BE6C3]"
+              : cyan
+                ? "border-dashed border-[#286477] bg-[#09171D] text-[#A9D9E4] hover:border-[#50B9D1]"
+                : "border-dashed border-[#785920] bg-[#17140D] text-[#E9CD8E] hover:border-[#FBBF24]"
+          }`}
+        >
+          <span className="text-[0.8125rem] font-semibold leading-tight">{props.label}</span>
+          <span className="text-[0.6875rem] leading-tight opacity-80">
+            {props.filled ? "Cell secured" : props.hint || "Empty socket"}
+          </span>
+        </button>
+      );
+    },
 
     OutcomeBanner: ({ props }) => (
       <div
         role="status"
         aria-live="polite"
         data-status={props.status}
-        className={`flex min-h-[72px] flex-col justify-center rounded-lg border p-3 ${
+        className={`flex min-h-[76px] items-center gap-3 rounded-xl border p-3.5 ${
           OUTCOME_CLASS[props.status] ?? OUTCOME_CLASS.playing
         }`}
       >
-        <span className="text-xs uppercase tracking-wider opacity-80">Status</span>
-        <span className="text-sm font-semibold">
-          {props.status === "playing"
-            ? props.playingText
-            : `${OUTCOME_TITLE[props.status] ?? props.status}${props.message ? `: ${props.message}` : ""}`}
-        </span>
+        <span
+          aria-hidden="true"
+          className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+            props.status === "win"
+              ? "bg-[#34D399] shadow-[0_0_14px_rgba(52,211,153,0.5)]"
+              : props.status === "lose"
+                ? "bg-[#F87171]"
+                : props.status === "complete"
+                  ? "bg-[#60A5FA]"
+                  : "bg-[#F59E0B]"
+          }`}
+        />
+        <div className="min-w-0">
+          <span className="block font-mono text-[0.5625rem] font-semibold uppercase tracking-[0.16em] opacity-70">
+            {props.status === "playing" ? "Access status" : "Mission result"}
+          </span>
+          <span className="block text-[0.8125rem] font-semibold leading-snug">
+            {props.status === "playing"
+              ? props.playingText
+              : `${OUTCOME_TITLE[props.status] ?? props.status}${props.message ? `: ${props.message}` : ""}`}
+          </span>
+        </div>
       </div>
     ),
   },

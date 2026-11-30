@@ -52,10 +52,10 @@ const TABS: readonly { id: StageTab; label: string }[] = [
 ];
 
 const OUTCOME_PILL: Record<string, string> = {
-  playing: "border-[#E4E4E7] bg-white text-[#52525B]",
+  playing: "border-[#CBD5E1] bg-[#F8FAFC] text-[#475569]",
   win: "border-[#A7F3D0] bg-[#ECFDF5] text-[#047857]",
   lose: "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]",
-  complete: "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]",
+  complete: "border-[#BFDBFE] bg-[#EFF6FF] text-[#1351D8]",
 };
 
 export interface PlayableWorkbenchPageProps {
@@ -268,55 +268,67 @@ export const PlayableWorkbenchPage: React.FC<PlayableWorkbenchPageProps> = ({
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#FAFAFA] text-[#09090B]" data-testid="playable-workbench">
-      <header className="sticky top-0 z-30 border-b border-[#E4E4E7] bg-white/90 backdrop-blur-md">
-        <div className="mx-auto flex min-h-14 max-w-[1200px] flex-wrap items-center gap-3 px-4 py-2 sm:px-6">
+    <div className="flex min-h-dvh flex-col bg-[#F8FAFC] text-[#0F172A]" data-testid="playable-workbench">
+      <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex min-h-[68px] max-w-[1240px] flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 sm:gap-x-4 sm:px-5 lg:px-6">
           <button
             type="button"
             onClick={onNavigateHome}
             data-testid="playable-back-home-btn"
-            className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs font-medium text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B]"
+            className="inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#475569] transition hover:border-[#BFDBFE] hover:bg-[#F8FAFC] hover:text-[#1351D8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1351D8]"
           >
             <ArrowLeft aria-hidden="true" className="h-3.5 w-3.5" />
-            WizFrame
+            Studio
           </button>
-          <div className="min-w-0 flex-1">
-            <h1 className="m-0 truncate text-sm font-semibold tracking-tight">
-              {blueprint.brief.title}
-              <span className="ml-2 font-mono text-[0.6875rem] font-normal text-[#71717A]">WizFrame Workbench</span>
-            </h1>
-            <p className="m-0 truncate text-xs text-[#52525B]">{blueprint.brief.elevatorPitch}</p>
+          <div className="min-w-[180px] flex-1 basis-[240px]">
+            <div className="flex min-w-0 items-center gap-2">
+              <h1 className="m-0 truncate text-[0.9375rem] font-semibold tracking-tight text-[#0F172A] sm:text-base lg:text-lg">
+                {blueprint.brief.title}
+                <span className="sr-only">WizFrame Workbench</span>
+              </h1>
+              <span className="hidden shrink-0 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-2 py-0.5 font-mono text-[0.5625rem] font-semibold uppercase tracking-[0.12em] text-[#1351D8] xl:inline-flex">
+                Play Workbench
+              </span>
+            </div>
+            <p className="m-0 hidden max-w-[58ch] truncate text-xs text-[#64748B] sm:block">
+              {blueprint.brief.elevatorPitch}
+            </p>
           </div>
           <span
             data-testid="playable-outcome-pill"
             data-outcome={view.outcome}
-            className={`rounded-full border px-2.5 py-0.5 font-mono text-[0.6875rem] font-semibold ${OUTCOME_PILL[view.outcome] ?? OUTCOME_PILL.playing}`}
+            className={`inline-flex min-h-[30px] shrink-0 items-center rounded-full border px-2.5 font-mono text-[0.625rem] font-semibold sm:text-[0.6875rem] ${OUTCOME_PILL[view.outcome] ?? OUTCOME_PILL.playing}`}
           >
             {view.outcome} · {view.scene}
           </span>
-          <button
-            type="button"
-            onClick={() => setInspectorOpen((v) => !v)}
-            aria-expanded={inspectorOpen}
-            data-testid="open-rule-inspector-btn"
-            className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#E4E4E7] bg-white px-3 text-xs font-medium hover:bg-[#FAFAFA]"
-          >
-            <ListTree aria-hidden="true" className="h-3.5 w-3.5" />
-            Rules ({blueprint.rules.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setExportOpen(true)}
-            data-testid="open-playable-export-btn"
-            className="inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-lg bg-[#09090B] px-3 text-xs font-medium text-white hover:bg-[#18181B]"
-          >
-            <Download aria-hidden="true" className="h-3.5 w-3.5" />
-            Export
-          </button>
+          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setInspectorOpen((v) => !v)}
+              aria-expanded={inspectorOpen}
+              aria-label={`Open rule inspector, ${blueprint.rules.length} rules`}
+              data-testid="open-rule-inspector-btn"
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-2.5 text-xs font-medium text-[#475569] transition hover:border-[#BFDBFE] hover:bg-[#F8FAFC] hover:text-[#1351D8] sm:px-3"
+            >
+              <ListTree aria-hidden="true" className="h-3.5 w-3.5" />
+              <span>
+                Rules <span className="font-mono text-[0.6875rem] text-[#64748B]">{blueprint.rules.length}</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setExportOpen(true)}
+              data-testid="open-playable-export-btn"
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full bg-[#1351D8] px-3 text-xs font-semibold text-white shadow-xs transition hover:bg-[#0F42B5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1351D8] sm:px-4"
+            >
+              <Download aria-hidden="true" className="h-3.5 w-3.5" />
+              Export
+            </button>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1200px] flex-1 space-y-3 px-4 py-4 sm:px-6">
+      <main className="mx-auto flex w-full max-w-[1240px] flex-1 flex-col gap-3 px-3 py-4 sm:gap-4 sm:px-5 sm:py-5 lg:px-6 lg:py-6">
         <VibeReframeBar
           onSubmitPrompt={submitPrompt}
           onApplyMacro={applyMacro}
@@ -326,7 +338,11 @@ export const PlayableWorkbenchPage: React.FC<PlayableWorkbenchPageProps> = ({
         />
 
         <section aria-label="Center stage" className="hub-card overflow-hidden">
-          <div role="tablist" aria-label="Center stage view" className="hub-scroll-row gap-1 border-b border-[#E4E4E7] bg-white px-3 pt-2">
+          <div
+            role="tablist"
+            aria-label="Center stage view"
+            className="hub-scroll-row min-w-0 items-center gap-1 border-b border-[#E2E8F0] bg-white px-2 pt-2 sm:px-3"
+          >
             {TABS.map(({ id, label }, index) => (
               <button
                 key={id}
@@ -344,15 +360,31 @@ export const PlayableWorkbenchPage: React.FC<PlayableWorkbenchPageProps> = ({
                 onPointerEnter={id === "excalidraw" && preloadExcalidraw ? preloadExcalidrawSourceView : undefined}
                 onFocus={id === "excalidraw" && preloadExcalidraw ? preloadExcalidrawSourceView : undefined}
                 data-testid={`stage-tab-${id}`}
-                className={`-mb-px min-h-[36px] cursor-pointer border-b-2 px-3 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2563EB] ${
-                  tab === id ? "border-[#09090B] text-[#09090B]" : "border-transparent text-[#71717A] hover:text-[#09090B]"
+                className={`-mb-px inline-flex min-h-[38px] shrink-0 cursor-pointer items-center rounded-t-lg border-b-2 px-2.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1351D8] sm:px-3 ${
+                  tab === id
+                    ? "border-[#1351D8] bg-[#F8FBFF] text-[#1351D8]"
+                    : "border-transparent text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
                 }`}
               >
-                {label}
+                <span className="sm:hidden">{id === "preview" ? "Preview" : id === "flow" ? "Flow map" : "Source"}</span>
+                <span className="hidden sm:inline">{label}</span>
               </button>
             ))}
-            <span className="ml-auto self-center pb-1 font-mono text-[0.6875rem] text-[#71717A]">
-              {mode === "play" ? "Play: interactions and timers live" : mode === "edit" ? "Edit: click an element to inspect" : "Fuzz: preview paused"}
+            <span
+              title={
+                mode === "play"
+                  ? "Interactions and timers are live"
+                  : mode === "edit"
+                    ? "Click an element to inspect its rules"
+                    : "Preview is paused while fuzzing"
+              }
+              className="ml-auto hidden shrink-0 items-center gap-1.5 self-center rounded-full bg-[#F8FAFC] px-2.5 py-1 font-mono text-[0.625rem] text-[#64748B] sm:inline-flex"
+            >
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${mode === "play" ? "bg-[#22C55E]" : mode === "edit" ? "bg-[#1351D8]" : "bg-[#F59E0B]"}`}
+              />
+              {mode === "play" ? "Playing" : mode === "edit" ? "Edit mode" : "Preview paused"}
             </span>
           </div>
 
@@ -361,7 +393,7 @@ export const PlayableWorkbenchPage: React.FC<PlayableWorkbenchPageProps> = ({
             id="stage-panel-preview"
             aria-labelledby="stage-tab-preview"
             hidden={tab !== "preview"}
-            className="bg-[#E4E4E7]/40 p-3 sm:p-4"
+            className="bg-[#F1F5F9] p-2.5 sm:p-4 lg:p-5"
           >
             <PlayableStage
               session={session}
@@ -380,7 +412,12 @@ export const PlayableWorkbenchPage: React.FC<PlayableWorkbenchPageProps> = ({
           </div>
 
           {tab === "flow" ? (
-            <div role="tabpanel" id="stage-panel-flow" aria-labelledby="stage-tab-flow" className="p-3 sm:p-4">
+            <div
+              role="tabpanel"
+              id="stage-panel-flow"
+              aria-labelledby="stage-tab-flow"
+              className="bg-[#F8FAFC] p-2.5 sm:p-4 lg:p-5"
+            >
               <FlowMapView
                 spec={blueprint.spec}
                 rules={blueprint.rules}
@@ -400,28 +437,29 @@ export const PlayableWorkbenchPage: React.FC<PlayableWorkbenchPageProps> = ({
               id="stage-panel-excalidraw"
               aria-labelledby="stage-tab-excalidraw"
               hidden={tab !== "excalidraw"}
-              className="space-y-3 p-3 sm:p-4"
+              className="space-y-3 bg-[#F8FAFC] p-2.5 sm:p-4 lg:p-5"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#52525B]">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748B]">
                 <span>
-                  One-way export of the current spec ({scene.elements.length} Excalidraw elements). Edits here are not
-                  read back.
+                  Source snapshot <span className="font-mono text-[#0F172A]">{scene.elements.length} elements</span>
                 </span>
                 <button
                   type="button"
                   onClick={() =>
                     downloadBytes(`${blueprint.brief.slug}.excalidraw.json`, excalidrawJson, "application/json")
                   }
+                  title={`Download ${blueprint.brief.slug}.excalidraw.json`}
+                  aria-label={`Download Excalidraw JSON for ${blueprint.brief.title}`}
                   data-testid="download-excalidraw-btn"
-                  className="inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-2.5 text-xs font-medium text-[#09090B] hover:bg-[#FAFAFA]"
+                  className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#475569] transition hover:border-[#BFDBFE] hover:bg-[#EFF6FF] hover:text-[#1351D8]"
                 >
                   <Download aria-hidden="true" className="h-3.5 w-3.5" />
-                  {blueprint.brief.slug}.excalidraw.json
+                  Download JSON
                 </button>
               </div>
               <Suspense
                 fallback={
-                  <div className="flex h-[560px] items-center justify-center rounded-xl border border-[#E4E4E7] font-mono text-xs text-[#52525B]">
+                  <div className="flex h-[min(560px,70dvh)] min-h-[320px] items-center justify-center rounded-xl border border-[#E2E8F0] bg-white font-mono text-xs text-[#64748B]">
                     Loading Excalidraw…
                   </div>
                 }
@@ -464,7 +502,7 @@ export const PlayableWorkbenchPage: React.FC<PlayableWorkbenchPageProps> = ({
             data-testid="fuzz-report"
             data-passed={fuzzReport.passed ? "true" : "false"}
             data-win-reachable={fuzzReport.shortestTraces.win ? "true" : "false"}
-            className="hub-card space-y-2 p-3 text-xs"
+            className="hub-card space-y-2 p-3 text-xs sm:p-4"
           >
             <p className="m-0 flex flex-wrap items-center gap-2">
               <span
@@ -474,13 +512,13 @@ export const PlayableWorkbenchPage: React.FC<PlayableWorkbenchPageProps> = ({
               >
                 {fuzzReport.passed ? "WIN REACHABLE" : "WIN NOT REACHED"}
               </span>
-              <span className="text-[#52525B]">
+              <span className="text-[#475569]">
                 {fuzzReport.totalRuns} sessions · {fuzzReport.totalEventsDispatched} events ·{" "}
                 {fuzzReport.unhandledExceptions} exceptions · {fuzzReport.circuitBreakerTrips} breaker trips ·{" "}
                 {fuzzReport.durationMs} ms
               </span>
             </p>
-            <p className="m-0 font-mono text-[0.6875rem] text-[#52525B]">
+            <p className="m-0 font-mono text-[0.6875rem] text-[#64748B]">
               Sessions ending in: win {fuzzReport.outcomesReached.win} · lose {fuzzReport.outcomesReached.lose} · complete{" "}
               {fuzzReport.outcomesReached.complete} · still playing {fuzzReport.outcomesReached.playing}
             </p>
@@ -488,9 +526,9 @@ export const PlayableWorkbenchPage: React.FC<PlayableWorkbenchPageProps> = ({
               const trace = fuzzReport.shortestTraces[outcome];
               if (!trace) return null;
               return (
-                <p key={outcome} className="m-0 text-[#09090B]" data-testid={`shortest-trace-${outcome}`}>
+                <p key={outcome} className="m-0 break-words text-[#0F172A]" data-testid={`shortest-trace-${outcome}`}>
                   <span className="font-semibold">Shortest {outcome}</span> ({trace.length} events):{" "}
-                  <span className="text-[#52525B]">{trace.map(describeEvent).join(" → ")}</span>
+                  <span className="text-[#475569]">{trace.map(describeEvent).join(" → ")}</span>
                 </p>
               );
             })}

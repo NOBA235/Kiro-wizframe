@@ -35,7 +35,7 @@ const BRIEF: CreativeBrief = {
   inputMode: "starter",
   promptSummary: "",
   elevatorPitch:
-    "A 15-second vault puzzle: charge the relay, seat two power cells in their matching sockets and open the vault before the signal dies.",
+    "Charge the relay, match both power cells, then open the vault before the signal runs out.",
   aestheticDirection:
     "Dark control room, amber accents, chunky tactile controls and monospace readouts.",
   coreLoop:
@@ -59,7 +59,8 @@ const SPEC: Spec = {
       type: "PlayShell",
       props: {
         title: "Signal Relay Vault",
-        subtitle: `Charge the relay three times, seat both power cells, then open the vault. The ${SIGNAL_SECONDS}-second signal starts draining on your first move; a cell in the wrong socket costs ${WRONG_SOCKET_PENALTY} seconds.`,
+        subtitle: `Charge the relay 3 times, match both cells, then open the vault within ${SIGNAL_SECONDS}s. Wrong matches cost ${WRONG_SOCKET_PENALTY}s.`,
+        eyebrow: "ACCESS PROTOCOL 07",
       },
       children: ["status-panel", "relay-panel", "cells-panel"],
     },

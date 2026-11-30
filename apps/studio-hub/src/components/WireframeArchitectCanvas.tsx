@@ -5,6 +5,7 @@ import {
   Eye,
   EyeOff,
   GitBranch,
+  MoreHorizontal,
   Plus,
   RefreshCw,
   Trash2,
@@ -48,6 +49,8 @@ export interface WireframeArchitectCanvasProps {
 }
 
 const DEBOUNCE_COMPILE_MS = 250;
+const TOOL_MENU_ITEM =
+  "inline-flex min-h-[36px] w-full items-center gap-2 rounded-lg px-2.5 text-left text-xs font-medium text-[#334155] transition hover:bg-[#F1F5F9] hover:text-[#1351D8] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1351D8] cursor-pointer";
 
 function computeSceneSignature(elements: readonly ExcalidrawElement[]): string {
   let activeCount = 0;
@@ -109,8 +112,10 @@ export const WireframeArchitectCanvas: React.FC<WireframeArchitectCanvasProps> =
     compileExcalidrawToGenUI(initialElements, { catalog, baseSpec, slug }),
   );
   const [showMermaidInspector, setShowMermaidInspector] = useState(false);
+  const [insertPaletteOpen, setInsertPaletteOpen] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
   const [insertCounter, setInsertCounter] = useState(0);
+  const toolsMenuRef = useRef<HTMLDetailsElement | null>(null);
 
   const announceStatus = useCallback((rawMessage: string) => {
     if (statusTimerRef.current) {
@@ -311,29 +316,44 @@ export const WireframeArchitectCanvas: React.FC<WireframeArchitectCanvasProps> =
     announceStatus(`Downloaded ${artifact.filenameExcalidraw}`);
   }, [initialElements, latestResult, slug, templateTitle, announceStatus]);
 
+  const closeToolsMenu = () => {
+    if (toolsMenuRef.current) toolsMenuRef.current.open = false;
+  };
+
   return (
     <section
       data-testid="wireframe-architect-panel"
       aria-label="Wireframe Architect spatial whiteboard"
-      className="hub-card flex h-[calc(100dvh-13rem)] min-h-[620px] max-h-[920px] flex-col overflow-hidden text-[#09090B]"
+      className="hub-card flex h-[calc(100dvh-10rem)] min-h-[420px] max-h-[960px] flex-col overflow-hidden text-[#0F172A]"
     >
-      {/* Top Action Toolbar following modern-web-guidance role="toolbar" pattern */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E4E4E7] bg-white px-3 py-2.5 sm:px-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="inline-flex h-2 w-2 rounded-full bg-[#2563EB]"
-          />
-          <span className="font-mono text-xs font-semibold text-[#09090B]">
+      {/* Keep the canvas controls visible; put secondary actions behind one compact menu. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-white px-3 py-2 sm:px-4">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-[#1351D8]" />
+          <span className="truncate text-xs font-semibold tracking-tight text-[#0F172A] sm:text-[0.8125rem]">
             Wireframe Architect
-            <span className="hidden sm:inline font-normal text-[#71717A]">
-              {" "}· Deterministic Compiler
-            </span>
           </span>
-          <span className="rounded-md border border-[#E4E4E7] bg-[#FAFAFA] px-2 py-0.5 font-mono text-[0.6875rem] font-medium tabular-nums text-[#52525B]">
-            {latestResult.compiledNodeCount} blocks ·{" "}
+          <span className="shrink-0 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 font-mono text-[0.625rem] font-medium tabular-nums text-[#64748B]">
+            {latestResult.compiledNodeCount} blocks <span className="text-[#CBD5E1]">&middot;</span>{" "}
             {latestResult.stateBindings.length} bindings
           </span>
+        </div>
+
+        <div role="toolbar" aria-label="Wireframe Architect actions" className="ml-auto flex shrink-0 items-center gap-1.5">
+          {statusMessage ? (
+            <p
+              role="status"
+              aria-live="polite"
+              data-testid="wireframe-status-live"
+              className="m-0 max-w-[24ch] truncate text-[0.6875rem] font-medium text-[#047857]"
+            >
+              {statusMessage}
+            </p>
+          ) : (
+            <p role="status" aria-live="polite" data-testid="wireframe-status-live" className="sr-only">
+              {statusMessage}
+            </p>
+          )}
           <button
             type="button"
             onClick={onTogglePreview}
@@ -341,110 +361,167 @@ export const WireframeArchitectCanvas: React.FC<WireframeArchitectCanvasProps> =
             aria-controls="viewport-stage"
             aria-label={isPreviewOpen ? "Hide live preview" : "Show live preview"}
             data-testid="wireframe-toggle-preview-btn"
-            className={`ml-auto inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-2 cursor-pointer ${
+            className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#1351D8] focus-visible:outline-offset-2 cursor-pointer ${
               isPreviewOpen
-                ? "border-[#1D4ED8] bg-[#1D4ED8] text-white hover:bg-[#1E40AF]"
-                : "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8] hover:bg-[#DBEAFE]"
+                ? "border-[#1351D8] bg-[#1351D8] text-white hover:bg-[#0F42B5]"
+                : "border-[#BFDBFE] bg-[#EFF6FF] text-[#1351D8] hover:bg-[#DBEAFE]"
             }`}
           >
-            {isPreviewOpen ? (
-              <EyeOff aria-hidden="true" className="h-3.5 w-3.5" />
-            ) : (
-              <Eye aria-hidden="true" className="h-3.5 w-3.5" />
-            )}
+            {isPreviewOpen ? <EyeOff aria-hidden="true" className="h-3.5 w-3.5" /> : <Eye aria-hidden="true" className="h-3.5 w-3.5" />}
             <span>{isPreviewOpen ? "Hide preview" : "Preview"}</span>
           </button>
-        </div>
 
-        <div
-          role="toolbar"
-          aria-label="Wireframe Architect actions"
-          className="hub-scroll-row w-full items-center gap-1.5 font-mono text-[0.6875rem] sm:w-auto sm:flex-wrap"
-        >
-          <div role="group" aria-label="Canvas controls" className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={handleSyncFromLiveSpec}
-              data-testid="wireframe-sync-spec-btn"
-              className="inline-flex min-h-[28px] items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 font-medium text-[#09090B] hover:border-[#D4D4D8] hover:bg-[#FAFAFA] focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-1 transition cursor-pointer"
-            >
-              <RefreshCw aria-hidden="true" className="h-3 w-3 text-[#52525B]" />
-              <span>Sync Spec</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleLoadSample}
-              data-testid="wireframe-load-sample-btn"
-              className="min-h-[28px] rounded-md border border-[#2563EB] bg-white px-2.5 py-1 font-medium text-[#1D4ED8] hover:bg-[#EFF6FF] focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-1 transition cursor-pointer"
-            >
-              Landing Sample
-            </button>
-            <button
-              type="button"
-              onClick={handleLoadDashboardSample}
-              data-testid="wireframe-load-dashboard-btn"
-              className="min-h-[28px] rounded-md border border-[#09090B] bg-white px-2.5 py-1 font-medium text-[#09090B] hover:bg-[#FAFAFA] focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-1 transition cursor-pointer"
-            >
-              SaaS Dashboard
-            </button>
-            <button
-              type="button"
-              onClick={handleClearCanvas}
-              data-testid="wireframe-clear-btn"
-              className="inline-flex min-h-[28px] items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 font-medium text-[#52525B] hover:border-[#B91C1C] hover:text-[#B91C1C] hover:bg-[#FEF2F2] focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-1 transition cursor-pointer"
-            >
-              <Trash2 aria-hidden="true" className="h-3 w-3" />
-              <span>Clear</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-expanded={insertPaletteOpen}
+            aria-controls="wireframe-insert-palette"
+            aria-label={insertPaletteOpen ? "Hide insert block palette" : "Insert a catalog block"}
+            data-testid="wireframe-toggle-insert-palette-btn"
+            onClick={() => setInsertPaletteOpen((open) => !open)}
+            className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-[#1351D8] focus-visible:outline-offset-2 cursor-pointer ${
+              insertPaletteOpen
+                ? "border-[#BFDBFE] bg-[#EFF6FF] text-[#1351D8]"
+                : "border-[#E2E8F0] bg-white text-[#475569] hover:border-[#BFDBFE] hover:bg-[#F8FAFC]"
+            }`}
+          >
+            <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Insert</span>
+          </button>
 
-          <span
-            role="separator"
-            aria-orientation="vertical"
-            className="mx-1 h-4 w-px border-l border-[#E4E4E7]"
-          />
-
-          <div role="group" aria-label="Kiro spec export" className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => void handleCopyKiroDesignMd()}
-              data-testid="wireframe-copy-design-btn"
-              className="inline-flex min-h-[28px] items-center gap-1 rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 font-medium text-[#1D4ED8] hover:bg-[#DBEAFE] focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-1 transition cursor-pointer"
+          <details
+            ref={toolsMenuRef}
+            className="relative"
+            onPointerLeave={closeToolsMenu}
+            onBlur={(event) => {
+              const nextTarget = event.relatedTarget;
+              if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) {
+                closeToolsMenu();
+              }
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                closeToolsMenu();
+                event.currentTarget.querySelector("summary")?.focus();
+              }
+            }}
+          >
+            <summary
+              title="More wireframe tools"
+              aria-label="More wireframe tools"
+              data-testid="wireframe-tools-menu-trigger"
+              className="flex min-h-[36px] w-10 list-none cursor-pointer items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#475569] transition hover:border-[#BFDBFE] hover:bg-[#F8FAFC] hover:text-[#1351D8] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1351D8] [&::-webkit-details-marker]:hidden"
             >
-              <Copy aria-hidden="true" className="h-3 w-3" />
-              <span>Copy design.md</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleDownloadExcalidrawJson}
-              data-testid="wireframe-download-json-btn"
-              className="inline-flex min-h-[28px] items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 font-medium text-[#09090B] hover:border-[#D4D4D8] hover:bg-[#FAFAFA] focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-1 transition cursor-pointer"
-            >
-              <Download aria-hidden="true" className="h-3 w-3 text-[#52525B]" />
-              <span>.excalidraw.json</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={showMermaidInspector}
-              onClick={() => setShowMermaidInspector((v) => !v)}
-              data-testid="wireframe-toggle-mermaid-btn"
-              className={`inline-flex min-h-[28px] items-center gap-1 rounded-md border px-2.5 py-1 font-medium focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-1 transition cursor-pointer ${
-                showMermaidInspector
-                  ? "border-[#09090B] bg-[#09090B] text-white"
-                  : "border-[#E4E4E7] bg-white text-[#09090B] hover:bg-[#FAFAFA]"
-              }`}
-            >
-              <GitBranch aria-hidden="true" className="h-3 w-3" />
-              <span>Mermaid</span>
-            </button>
-          </div>
+              <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
+            </summary>
+            <div className="absolute right-0 top-[calc(100%+0.5rem)] z-50 max-h-[min(75dvh,520px)] w-64 overflow-y-auto rounded-xl border border-[#E2E8F0] bg-white p-2 shadow-[0_16px_48px_-18px_rgba(15,23,42,0.32)]">
+              <p className="mb-1 px-2.5 pt-1 font-mono text-[0.625rem] font-semibold uppercase tracking-wide text-[#94A3B8]">
+                Canvas
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  handleSyncFromLiveSpec();
+                  closeToolsMenu();
+                }}
+                data-testid="wireframe-sync-spec-btn"
+                className={TOOL_MENU_ITEM}
+              >
+                <RefreshCw aria-hidden="true" className="h-3.5 w-3.5 text-[#64748B]" />
+                Sync from Spec
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleLoadSample();
+                  closeToolsMenu();
+                }}
+                data-testid="wireframe-load-sample-btn"
+                className={TOOL_MENU_ITEM}
+              >
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#1351D8]" />
+                Landing sample
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleLoadDashboardSample();
+                  closeToolsMenu();
+                }}
+                data-testid="wireframe-load-dashboard-btn"
+                className={TOOL_MENU_ITEM}
+              >
+                <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#64748B]" />
+                SaaS dashboard
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleClearCanvas();
+                  closeToolsMenu();
+                }}
+                data-testid="wireframe-clear-btn"
+                className={`${TOOL_MENU_ITEM} hover:bg-[#FEF2F2] hover:text-[#B91C1C]`}
+              >
+                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                Clear canvas
+              </button>
+              <div className="my-1.5 border-t border-[#F1F5F9]" />
+              <p className="mb-1 px-2.5 pt-1 font-mono text-[0.625rem] font-semibold uppercase tracking-wide text-[#94A3B8]">
+                Export &amp; inspect
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  void handleCopyKiroDesignMd();
+                  closeToolsMenu();
+                }}
+                data-testid="wireframe-copy-design-btn"
+                className={TOOL_MENU_ITEM}
+              >
+                <Copy aria-hidden="true" className="h-3.5 w-3.5 text-[#64748B]" />
+                Copy design.md
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleDownloadExcalidrawJson();
+                  closeToolsMenu();
+                }}
+                data-testid="wireframe-download-json-btn"
+                aria-label="Download Excalidraw JSON"
+                className={TOOL_MENU_ITEM}
+              >
+                <Download aria-hidden="true" className="h-3.5 w-3.5 text-[#64748B]" />
+                Download Excalidraw file
+              </button>
+              <button
+                type="button"
+                aria-pressed={showMermaidInspector}
+                onClick={() => {
+                  setShowMermaidInspector((v) => !v);
+                  closeToolsMenu();
+                }}
+                data-testid="wireframe-toggle-mermaid-btn"
+                className={`${TOOL_MENU_ITEM} ${showMermaidInspector ? "bg-[#EFF6FF] text-[#1351D8]" : ""}`}
+              >
+                <GitBranch aria-hidden="true" className="h-3.5 w-3.5 text-[#64748B]" />
+                Mermaid graph
+              </button>
+            </div>
+          </details>
         </div>
       </div>
 
-      {/* Quick Catalog Block Palette */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4E4E7] bg-[#FAFAFA] px-3 py-2 sm:px-4">
-        <div className="hub-scroll-row w-full items-center gap-1.5 font-mono text-[0.6875rem] sm:w-auto sm:flex-wrap">
-          <span className="font-medium text-[#71717A]">Insert block:</span>
+      <div
+        id="wireframe-insert-palette"
+        data-testid="wireframe-insert-palette"
+        aria-hidden={!insertPaletteOpen}
+        className={`${insertPaletteOpen ? "flex" : "hidden"} min-w-0 items-center gap-2 overflow-hidden border-b border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 sm:px-4`}
+      >
+        <span className="shrink-0 font-mono text-[0.625rem] font-semibold uppercase tracking-wide text-[#94A3B8]">
+          Add block
+        </span>
+        <div className="hub-scroll-row min-w-0 items-center gap-1.5">
           {libraryBundle.componentSummaries.map((comp) => (
             <button
               key={comp.name}
@@ -452,23 +529,13 @@ export const WireframeArchitectCanvas: React.FC<WireframeArchitectCanvasProps> =
               onClick={() => handleInsertCatalogBlock(comp.name)}
               title={comp.description}
               data-testid={`wireframe-insert-${comp.name}`}
-              className="inline-flex min-h-[26px] items-center gap-1 rounded-md border border-[#E4E4E7] bg-white px-2 py-0.5 font-medium text-[#09090B] hover:border-[#2563EB] hover:text-[#1D4ED8] focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-1 transition cursor-pointer"
+              className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#475569] transition hover:border-[#BFDBFE] hover:bg-[#EFF6FF] hover:text-[#1351D8] focus-visible:outline-2 focus-visible:outline-[#1351D8] focus-visible:outline-offset-1 cursor-pointer"
             >
-              <Plus aria-hidden="true" className="h-3 w-3 text-[#71717A]" />
+              <Plus aria-hidden="true" className="h-3 w-3 text-[#1351D8]" />
               <span>{comp.name}</span>
             </button>
           ))}
         </div>
-
-        {/* Dedicated live region outside buttons & toolbar */}
-        <p
-          role="status"
-          aria-live="polite"
-          data-testid="wireframe-status-live"
-          className="min-h-[1rem] font-mono text-[0.6875rem] font-medium text-[#047857]"
-        >
-          {statusMessage}
-        </p>
       </div>
 
       <WireframeDiagnosticsStrip result={latestResult} />
@@ -490,7 +557,7 @@ export const WireframeArchitectCanvas: React.FC<WireframeArchitectCanvasProps> =
 
       {/* White-Paper Excalidraw Canvas + Docked Right-Hand Wireframe Stencil Library */}
       <div className="flex min-h-0 w-full flex-1 bg-white">
-        <div className="relative min-h-[360px] min-w-0 flex-1">
+        <div className="relative min-h-[320px] min-w-0 flex-1">
           <Excalidraw
             theme="light"
             excalidrawAPI={(api) => {
@@ -528,8 +595,8 @@ export const WireframeArchitectCanvas: React.FC<WireframeArchitectCanvasProps> =
         {/* Docked Right-Hand Wireframe Stencil Library */}
         <aside
           aria-label="Wireframe Stencil Library"
-          className={`hidden w-56 shrink-0 flex-col justify-between border-l border-[#E4E4E7] bg-[#FAFAFA] p-3.5 md:flex ${
-            isPreviewOpen ? "2xl:hidden" : ""
+          className={`hidden w-56 shrink-0 flex-col justify-between border-l border-[#E2E8F0] bg-[#F8FAFC] p-3.5 ${
+            isPreviewOpen ? "" : "2xl:flex"
           }`}
         >
           <div className="space-y-3 overflow-y-auto pr-0.5">

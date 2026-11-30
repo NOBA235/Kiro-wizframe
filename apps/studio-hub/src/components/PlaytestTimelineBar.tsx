@@ -41,7 +41,7 @@ const MODES: readonly { id: PlaytestMode; label: string; icon: typeof Play; hint
 ];
 
 const BUTTON =
-  "inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1 text-xs font-medium text-[#09090B] transition hover:enabled:border-[#D4D4D8] hover:enabled:bg-[#FAFAFA] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] cursor-pointer";
+  "inline-flex min-h-[36px] items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-xs font-medium text-[#475569] transition hover:enabled:border-[#BFDBFE] hover:enabled:bg-[#F8FAFC] hover:enabled:text-[#1351D8] disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1351D8] cursor-pointer";
 
 /**
  * Play | Edit | Fuzz switch, TimeTravelStateStore history scrubber, fired-rule strip,
@@ -71,10 +71,14 @@ export const PlaytestTimelineBar: React.FC<PlaytestTimelineBarProps> = ({
     <section
       aria-label="Playtest timeline"
       data-testid="playtest-timeline-bar"
-      className="hub-card space-y-3 p-3"
+      className="hub-card space-y-3 p-3 sm:p-4"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="Workbench mode" className="flex rounded-lg border border-[#E4E4E7] bg-[#F4F4F5] p-0.5">
+        <div
+          role="group"
+          aria-label="Workbench mode"
+          className="flex rounded-full border border-[#E2E8F0] bg-[#F8FAFC] p-0.5"
+        >
           {MODES.map(({ id, label, icon: Icon, hint }) => (
             <button
               key={id}
@@ -83,8 +87,8 @@ export const PlaytestTimelineBar: React.FC<PlaytestTimelineBarProps> = ({
               aria-pressed={mode === id}
               data-testid={`playtest-mode-${id}`}
               onClick={() => onModeChange(id)}
-              className={`inline-flex min-h-[30px] items-center gap-1.5 rounded-md px-3 text-xs font-medium transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2563EB] ${
-                mode === id ? "bg-white text-[#09090B] shadow-xs" : "text-[#52525B] hover:text-[#09090B]"
+              className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3 text-xs font-medium transition cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1351D8] ${
+                mode === id ? "bg-[#1351D8] text-white shadow-xs" : "text-[#64748B] hover:text-[#0F172A]"
               }`}
             >
               <Icon aria-hidden="true" className="h-3.5 w-3.5" />
@@ -124,8 +128,9 @@ export const PlaytestTimelineBar: React.FC<PlaytestTimelineBarProps> = ({
             disabled={isVerifying}
             data-testid="verify-winnability-btn"
           >
-            <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 text-[#047857]" />
-            {isVerifying ? "Fuzzing…" : "Verify Winnability (Fuzz)"}
+            <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5 text-[#1351D8]" />
+            <span className="sm:hidden">{isVerifying ? "Checking" : "Verify"}</span>
+            <span className="hidden sm:inline">{isVerifying ? "Checking outcomes" : "Verify winnability"}</span>
           </button>
           {isReplaying ? (
             <button type="button" className={BUTTON} onClick={onStopReplay} data-testid="stop-replay-btn">
@@ -141,17 +146,18 @@ export const PlaytestTimelineBar: React.FC<PlaytestTimelineBarProps> = ({
               title={winTrace ? `Replays ${winTrace.length} events` : "Run Verify Winnability first"}
               data-testid="replay-winning-trace-btn"
             >
-              <Wand2 aria-hidden="true" className="h-3.5 w-3.5 text-[#2563EB]" />
-              Auto-Replay Winning Trace
+              <Wand2 aria-hidden="true" className="h-3.5 w-3.5 text-[#1351D8]" />
+              <span className="sm:hidden">Replay win</span>
+              <span className="hidden sm:inline">Replay winning trace</span>
             </button>
           )}
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="timeline-scrubber" className="shrink-0 font-mono text-[0.6875rem] text-[#52525B]">
+        <label htmlFor="timeline-scrubber" className="shrink-0 font-mono text-[0.6875rem] text-[#64748B]">
           Snapshot{" "}
-          <span data-testid="timeline-history-position" className="font-semibold text-[#09090B] tabular-nums">
+          <span data-testid="timeline-history-position" className="font-semibold text-[#0F172A] tabular-nums">
             {view.historyIndex + 1}/{view.historyLength}
           </span>
         </label>
@@ -168,7 +174,7 @@ export const PlaytestTimelineBar: React.FC<PlaytestTimelineBarProps> = ({
           data-history-length={view.historyLength}
           data-history-index={view.historyIndex}
           aria-valuetext={`Snapshot ${view.historyIndex + 1} of ${view.historyLength}`}
-          className="min-w-[160px] flex-1 accent-[#2563EB]"
+          className="min-w-[120px] flex-1 accent-[#1351D8]"
         />
       </div>
 
@@ -178,19 +184,19 @@ export const PlaytestTimelineBar: React.FC<PlaytestTimelineBarProps> = ({
         className="hub-scroll-row m-0 min-h-[26px] list-none gap-1.5 p-0"
       >
         {recent.length === 0 ? (
-          <li className="font-mono text-[0.6875rem] text-[#71717A]">No rules fired yet. Interact with the preview.</li>
+          <li className="font-mono text-[0.6875rem] text-[#64748B]">Interact with the preview to see fired rules.</li>
         ) : (
           recent.map((trace, i) => (
             <li
               key={`${trace.stepId}-${trace.ruleId}`}
               data-rule-id={trace.ruleId}
               title={trace.effectsSummary.join(", ")}
-              className={`rounded-md border px-2 py-0.5 font-mono text-[0.6875rem] ${
+              className={`rounded-full border px-2.5 py-1 font-mono text-[0.625rem] ${
                 i === 0 && view.lastFired.some((f) => f.stepId === trace.stepId)
-                  ? "border-[#93C5FD] bg-[#EFF6FF] text-[#1D4ED8]"
+                  ? "border-[#BFDBFE] bg-[#EFF6FF] text-[#1351D8]"
                   : trace.historyIndex > view.historyIndex
-                    ? "border-dashed border-[#E4E4E7] bg-white text-[#A1A1AA]"
-                    : "border-[#E4E4E7] bg-[#FAFAFA] text-[#52525B]"
+                    ? "border-dashed border-[#CBD5E1] bg-white text-[#94A3B8]"
+                    : "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569]"
               }`}
             >
               {trace.ruleLabel}

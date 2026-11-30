@@ -725,7 +725,7 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
             role="group"
             aria-label="Wireframe workspace view"
             data-testid="wireframe-view-switcher"
-            className="mb-3 grid w-full max-w-[1760px] grid-cols-2 gap-1 rounded-xl border border-[#E4E4E7] bg-white p-1 shadow-sm 2xl:hidden"
+            className="mb-2 flex w-fit self-start items-center gap-1 rounded-full border border-[#E2E8F0] bg-white p-1 shadow-sm 2xl:hidden"
           >
             <button
               type="button"
@@ -735,10 +735,10 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
               }}
               aria-pressed={!isWireframePreviewOpen}
               data-testid="wireframe-show-canvas-btn"
-              className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-1 cursor-pointer ${
+              className={`inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-[#1351D8] focus-visible:outline-offset-1 cursor-pointer ${
                 !isWireframePreviewOpen
-                  ? "bg-[#09090B] text-white shadow-sm"
-                  : "text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                  ? "bg-[#1351D8] text-white shadow-xs"
+                  : "text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
               }`}
             >
               <PenTool aria-hidden="true" className="h-4 w-4" />
@@ -752,10 +752,10 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
               }}
               aria-pressed={isWireframePreviewOpen}
               data-testid="wireframe-show-preview-btn"
-              className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-1 cursor-pointer ${
+              className={`inline-flex min-h-[34px] items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-[#1351D8] focus-visible:outline-offset-1 cursor-pointer ${
                 isWireframePreviewOpen
-                  ? "bg-[#09090B] text-white shadow-sm"
-                  : "text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B]"
+                  ? "bg-[#1351D8] text-white shadow-xs"
+                  : "text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A]"
               }`}
             >
               <Monitor aria-hidden="true" className="h-4 w-4" />
@@ -784,7 +784,7 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
                 fallback={
                   <div
                     data-testid="wireframe-architect-loading"
-                    className="hub-card flex h-[calc(100dvh-13rem)] min-h-[620px] max-h-[920px] items-center justify-center font-mono text-xs text-[#52525B]"
+                    className="hub-card flex h-[calc(100dvh-10rem)] min-h-[420px] max-h-[960px] items-center justify-center font-mono text-xs text-[#52525B]"
                   >
                     Loading Wireframe Architect (@excalidraw/excalidraw)...
                   </div>
@@ -836,7 +836,7 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
               }
               className={`studio-viewport-stage min-w-0 overflow-hidden ${
                 isWireframeMode
-                  ? "h-[calc(100dvh-13rem)] min-h-[620px] max-h-[920px] w-full rounded-xl border border-[#D4D4D8] shadow-[0_16px_48px_-22px_rgba(9,9,11,0.3)]"
+                  ? "h-[calc(100dvh-10rem)] min-h-[420px] max-h-[960px] w-full rounded-xl border border-[#D4D4D8] shadow-[0_16px_48px_-22px_rgba(9,9,11,0.3)]"
                   : isFullBleedViewport
                     ? "w-full min-h-dvh"
                     : `${VIEWPORT_WIDTH_CLASS[viewport]} rounded-xl border border-[#E4E4E7] shadow-[0_12px_36px_-16px_rgba(9,9,11,0.12)]`

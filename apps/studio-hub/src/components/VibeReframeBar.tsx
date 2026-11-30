@@ -29,7 +29,7 @@ const MAX_MARKDOWN_BYTES = 256 * 1024;
 const PROVIDER_IDS = Object.keys(LLM_PROVIDER_PRESETS) as LlmProviderPresetId[];
 
 const FIELD =
-  "min-h-[34px] w-full rounded-md border border-[#E4E4E7] bg-white px-2.5 py-1.5 text-xs text-[#09090B] focus:border-[#2563EB] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2563EB]";
+  "min-h-[36px] w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-[0.8125rem] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1351D8] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1351D8]";
 
 /**
  * Dual-mode input: Quick Vibe or Master Prompt (.md), offline pivot macro chips, and a
@@ -173,15 +173,23 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
   };
 
   return (
-    <section aria-label="Reframe the experience" data-testid="vibe-reframe-bar" className="hub-card space-y-2.5 p-3">
+    <section
+      aria-label="Reframe the experience"
+      data-testid="vibe-reframe-bar"
+      className="hub-card space-y-3 p-3 sm:p-4"
+    >
       <form
-        className="flex flex-col gap-2 lg:flex-row lg:items-start"
+        className="grid gap-2.5 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-start"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
       >
-        <div role="group" aria-label="Input mode" className="flex shrink-0 rounded-lg border border-[#E4E4E7] bg-[#F4F4F5] p-0.5">
+        <div
+          role="group"
+          aria-label="Input mode"
+          className="flex w-fit shrink-0 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] p-0.5"
+        >
           {(
             [
               ["vibe", "Quick Vibe"],
@@ -197,8 +205,8 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
                 setMode(id);
                 setModeChosenByUser(true);
               }}
-              className={`min-h-[30px] cursor-pointer rounded-md px-2.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2563EB] ${
-                mode === id ? "bg-white text-[#09090B] shadow-xs" : "text-[#52525B] hover:text-[#09090B]"
+              className={`min-h-[32px] cursor-pointer rounded-full px-3 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1351D8] ${
+                mode === id ? "bg-[#1351D8] text-white shadow-xs" : "text-[#64748B] hover:text-[#0F172A]"
               }`}
             >
               {label}
@@ -226,7 +234,7 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
               : "# Product name\n## Core loop\n## Win condition\n## Backend…"
           }
           data-testid="vibe-prompt-input"
-          className={`${FIELD} min-h-[34px] flex-1 resize-y font-sans`}
+          className={`${FIELD} min-h-[40px] min-w-0 resize-y font-sans lg:min-h-[42px]`}
         />
 
         <div className="flex shrink-0 items-center gap-1.5">
@@ -244,7 +252,8 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-2.5 text-xs font-medium text-[#09090B] hover:bg-[#FAFAFA]"
+            aria-label="Upload a Markdown prompt"
+            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#475569] transition hover:border-[#BFDBFE] hover:bg-[#F8FAFC]"
           >
             <FileUp aria-hidden="true" className="h-3.5 w-3.5" />
             .md
@@ -255,7 +264,7 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
             aria-controls={drawerId}
             onClick={() => setDrawerOpen((v) => !v)}
             data-testid="model-drawer-toggle"
-            className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-md border border-[#E4E4E7] bg-white px-2.5 text-xs font-medium text-[#09090B] hover:bg-[#FAFAFA]"
+            className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#475569] transition hover:border-[#BFDBFE] hover:bg-[#F8FAFC]"
           >
             <Settings2 aria-hidden="true" className="h-3.5 w-3.5" />
             {devProxyAvailable && useDevProxy && proxyStatus.configured ? "Model · Proxy" : "Model"}
@@ -269,7 +278,7 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
               type="button"
               onClick={() => abortRef.current?.abort()}
               data-testid="abort-stream-btn"
-              className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-md border border-[#FCA5A5] bg-[#FEF2F2] px-3 text-xs font-medium text-[#B91C1C]"
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-[#FCA5A5] bg-[#FEF2F2] px-3 text-xs font-medium text-[#B91C1C]"
             >
               <Square aria-hidden="true" className="h-3.5 w-3.5" />
               Stop
@@ -279,7 +288,7 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
               type="submit"
               disabled={!text.trim()}
               data-testid="vibe-submit-btn"
-              className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-md bg-[#09090B] px-3 text-xs font-medium text-white hover:enabled:bg-[#18181B] disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full bg-[#1351D8] px-3.5 text-xs font-semibold text-white shadow-xs transition hover:enabled:bg-[#0F42B5] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
               {mode === "vibe" ? "Reframe" : "Extract spec"}
@@ -289,8 +298,12 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
       </form>
 
       {drawerOpen ? (
-        <div id={drawerId} data-testid="model-drawer" className="grid gap-2 rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label className="space-y-1 text-[0.6875rem] font-medium text-[#52525B]">
+        <div
+          id={drawerId}
+          data-testid="model-drawer"
+          className="grid gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          <label className="space-y-1 text-[0.6875rem] font-medium text-[#475569]">
             Provider
             <select
               value={provider}
@@ -305,11 +318,11 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
               ))}
             </select>
           </label>
-          <label className="space-y-1 text-[0.6875rem] font-medium text-[#52525B]">
+          <label className="space-y-1 text-[0.6875rem] font-medium text-[#475569]">
             Base URL
             <input type="url" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} className={`${FIELD} font-mono`} />
           </label>
-          <label className="space-y-1 text-[0.6875rem] font-medium text-[#52525B]">
+          <label className="space-y-1 text-[0.6875rem] font-medium text-[#475569]">
             Model
             <input
               type="text"
@@ -324,7 +337,7 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
               ))}
             </datalist>
           </label>
-          <label className="space-y-1 text-[0.6875rem] font-medium text-[#52525B]">
+          <label className="space-y-1 text-[0.6875rem] font-medium text-[#475569]">
             API key {preset.requiresApiKey ? "" : "(optional)"}
             <input
               type="password"
@@ -337,16 +350,16 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
               className={`${FIELD} font-mono`}
             />
           </label>
-          <p className="m-0 text-[0.6875rem] text-[#71717A] sm:col-span-2 lg:col-span-4">
+          <p className="m-0 text-[0.6875rem] leading-relaxed text-[#64748B] sm:col-span-2 lg:col-span-4">
             The key stays in this tab's memory and is sent only to the base URL above. Cloud providers may block
             direct browser calls (CORS); local Ollama needs <code>OLLAMA_ORIGINS</code> set.
             {devProxyAvailable ? (
-              <label className="ml-2 inline-flex cursor-pointer items-center gap-1.5 font-medium text-[#09090B]">
+              <label className="ml-2 inline-flex cursor-pointer items-center gap-1.5 font-medium text-[#334155]">
                 <input
                   type="checkbox"
                   checked={useDevProxy}
                   onChange={(e) => setUseDevProxy(e.target.checked)}
-                  className="accent-[#2563EB]"
+                  className="accent-[#1351D8]"
                 />
                 Use dev proxy (
                 {proxyStatus.checked
@@ -361,8 +374,8 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="font-mono text-[0.6875rem] text-[#71717A]">Offline macros:</span>
+      <div className="hub-scroll-row items-center gap-1.5">
+        <span className="shrink-0 font-mono text-[0.625rem] font-medium uppercase tracking-wide text-[#64748B]">Offline macros</span>
         {PIVOT_MACROS.map((macro) => (
           <button
             key={macro.id}
@@ -371,7 +384,7 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
             disabled={isStreaming}
             onClick={() => setStatus({ tone: "info", text: onApplyMacro(macro.id) })}
             data-testid={`pivot-macro-${macro.id}`}
-            className="min-h-[28px] cursor-pointer rounded-full border border-[#E4E4E7] bg-white px-2.5 text-[0.6875rem] font-medium text-[#09090B] hover:enabled:border-[#2563EB] hover:enabled:text-[#1D4ED8] disabled:opacity-45"
+            className="min-h-[30px] cursor-pointer rounded-full border border-[#E2E8F0] bg-white px-3 text-[0.6875rem] font-medium text-[#475569] transition hover:enabled:border-[#93C5FD] hover:enabled:bg-[#EFF6FF] hover:enabled:text-[#1351D8] disabled:opacity-45"
           >
             {macro.label}
           </button>
@@ -382,12 +395,12 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
         <p
           role="status"
           data-testid={status?.tone === "warn" ? "llm-config-required" : "vibe-status"}
-          className={`m-0 rounded-md px-2.5 py-1.5 text-xs ${
+          className={`m-0 rounded-lg px-2.5 py-1.5 text-xs ${
             status?.tone === "error"
               ? "bg-[#FEF2F2] text-[#B91C1C]"
               : status?.tone === "warn"
                 ? "bg-[#FFFBEB] text-[#92400E]"
-                : "bg-[#F4F4F5] text-[#52525B]"
+                : "bg-[#F1F5F9] text-[#475569]"
           }`}
         >
           {isStreaming && streamProgress ? streamProgress : status?.text}

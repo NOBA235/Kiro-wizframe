@@ -13,10 +13,11 @@ export const playableCatalog = createVerifiedCatalog(schema, {
   components: {
     PlayShell: {
       description:
-        "Root container for a playable experience: a title, a subtitle and the panels below it.",
+        "Root container for a playable experience: an eyebrow, title, subtitle and panels below it.",
       props: z.object({
         title: z.string().min(1).max(80).default("Playable experience"),
         subtitle: z.string().max(240).default(""),
+        eyebrow: z.string().max(48).default("PLAYABLE PROTOTYPE"),
       }),
       slots: ["default"],
     },
