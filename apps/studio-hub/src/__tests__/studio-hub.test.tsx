@@ -46,7 +46,16 @@ describe("WizFrame — Interactive UI Workbench, Scoped Preview & HUD", () => {
     expect(html).toContain("Mode A · Native");
     expect(html).toContain("Mode B · Standalone");
 
-    // Required Kiro + GenUI 4-App Showcase + Live Hero Workbench Sandbox + 6 filter tags
+    // Required Hero Animated Walkthrough GIF + 4-App Showcase + Live Hero Workbench Sandbox
+    expect(html).toContain('data-testid="hero-animated-walkthrough"');
+    expect(html).toContain("/images/wizframe/wizframe-demo.gif");
+    expect(html).toContain("/images/wizframe/wizframe-workbench.png");
+    expect(html).toContain('data-testid="hero-walkthrough-pause-btn"');
+    expect(html).toContain("prefers-reduced-motion: reduce");
+    expect(html).toContain("/images/wizframe/app-afterdark.png");
+    expect(html).toContain("/images/wizframe/app-ninety9.png");
+    expect(html).toContain("/images/wizframe/app-cmos-bios.png");
+    expect(html).toContain("/images/wizframe/app-chimera-lab.png");
     expect(html).toContain('data-testid="hero-workbench-preview"');
     expect(html).toContain("/wireframeBindings/selectedPlan");
     expect(html).toContain("uptimePercent: 140 → 100");

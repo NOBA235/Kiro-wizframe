@@ -272,6 +272,60 @@ function selfHostExcalidrawFontsPlugin(): Plugin {
   };
 }
 
+/** URL prefix for WizFrame hub walkthrough GIF & featured-app screenshots sourced from docs/screenshots/. */
+const WIZFRAME_MEDIA_PREFIX = "/images/wizframe/";
+const WIZFRAME_MEDIA_FILE = /^[A-Za-z0-9._-]+\.(?:gif|png)$/;
+
+/**
+ * Serves repo-root `docs/screenshots/*` at `/images/wizframe/*` so README.md and the
+ * WizFrame hub share one single source of truth with zero duplicated binaries in git.
+ */
+function wizframeMediaPlugin(): Plugin {
+  const screenshotsDir = path.resolve(__dirname, "../../docs/screenshots");
+  let outDir = "";
+
+  const attachMiddleware = (middlewares: {
+    use: (
+      route: string,
+      fn: (req: IncomingMessage, res: ServerResponse, next: () => void) => void,
+    ) => void;
+  }) => {
+    middlewares.use(WIZFRAME_MEDIA_PREFIX, (req, res, next) => {
+      const relative = decodeURIComponent((req.url ?? "").split("?")[0] ?? "").replace(/^\/+/, "");
+      if (!WIZFRAME_MEDIA_FILE.test(relative)) {
+        next();
+        return;
+      }
+      const file = path.join(screenshotsDir, relative);
+      if (!file.startsWith(screenshotsDir + path.sep) || !fs.existsSync(file)) {
+        next();
+        return;
+      }
+      const ext = path.extname(file).toLowerCase();
+      res.setHeader("Content-Type", ext === ".gif" ? "image/gif" : "image/png");
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      fs.createReadStream(file).pipe(res);
+    });
+  };
+
+  return {
+    name: "wizframe-showcase-media",
+    configResolved(config) {
+      outDir = config.command === "build" ? path.resolve(config.root, config.build.outDir) : "";
+    },
+    configureServer(server) {
+      attachMiddleware(server.middlewares);
+    },
+    configurePreviewServer(server) {
+      attachMiddleware(server.middlewares);
+    },
+    closeBundle() {
+      if (!outDir || !fs.existsSync(screenshotsDir)) return;
+      fs.cpSync(screenshotsDir, path.join(outDir, "images", "wizframe"), { recursive: true });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const rootEnv = loadEnv(mode, path.resolve(__dirname, "../.."), "");
   const localEnv = loadEnv(mode, __dirname, "");
@@ -283,6 +337,7 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       createGenuiArchitectProxyPlugin(mergedEnv),
       selfHostExcalidrawFontsPlugin(),
+      wizframeMediaPlugin(),
     ],
     publicDir: path.resolve(__dirname, "../../public"),
     resolve: {
