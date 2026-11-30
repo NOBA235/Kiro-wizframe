@@ -196,35 +196,37 @@ export const StudioHud: React.FC<StudioHudProps> = ({
 
         {/* Group 2: Viewport & Fullscreen Controls */}
         <div className="hidden flex-wrap items-center gap-1.5 text-xs md:flex">
-          <div
-            role="group"
-            aria-label="Viewport size selector"
-            className="inline-flex items-center rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-0.5"
-          >
-            {(
-              [
-                ["desktop", "Desktop", Monitor],
-                ["tablet", "Tablet", Tablet],
-                ["mobile", "Mobile", Smartphone],
-              ] as const
-            ).map(([vp, label, Icon]) => (
-              <button
-                key={vp}
-                type="button"
-                onClick={() => onChangeViewport(vp)}
-                data-testid={`viewport-btn-${vp}`}
-                aria-pressed={viewport === vp}
-                className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-1 transition cursor-pointer ${
-                  viewport === vp
-                    ? "bg-white text-[#09090B] shadow-2xs font-semibold"
-                    : "text-[#52525B] hover:text-[#09090B]"
-                }`}
-              >
-                <Icon aria-hidden="true" className="h-3.5 w-3.5" />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
+          {!isWireframeMode && (
+            <div
+              role="group"
+              aria-label="Viewport size selector"
+              className="inline-flex items-center rounded-lg border border-[#E4E4E7] bg-[#FAFAFA] p-0.5"
+            >
+              {(
+                [
+                  ["desktop", "Desktop", Monitor],
+                  ["tablet", "Tablet", Tablet],
+                  ["mobile", "Mobile", Smartphone],
+                ] as const
+              ).map(([vp, label, Icon]) => (
+                <button
+                  key={vp}
+                  type="button"
+                  onClick={() => onChangeViewport(vp)}
+                  data-testid={`viewport-btn-${vp}`}
+                  aria-pressed={viewport === vp}
+                  className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-1 transition cursor-pointer ${
+                    viewport === vp
+                      ? "bg-white text-[#09090B] shadow-2xs font-semibold"
+                      : "text-[#52525B] hover:text-[#09090B]"
+                  }`}
+                >
+                  <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           <button
             type="button"

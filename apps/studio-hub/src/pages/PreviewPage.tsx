@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Monitor, PenTool } from "lucide-react";
 import type { Spec } from "@json-render/core";
 import { JSONUIProvider } from "@json-render/react";
 import {
@@ -23,6 +23,7 @@ import {
 } from "@genui-studio/core";
 import { getTemplateBySlug } from "@genui-studio/templates";
 import { ScopedTemplateContainer } from "../components/ScopedTemplateContainer.js";
+import { DeviceViewportPreview } from "../components/DeviceViewportPreview.js";
 import { StudioHud, type ViewportPreset } from "../components/StudioHud.js";
 import { TemplateExportDialog } from "../components/TemplateExportDialog.js";
 import {
@@ -104,6 +105,26 @@ function resolveInitialPageId(
   return defaultId;
 }
 
+function isDevicePreviewSpecMessage(
+  value: unknown,
+  slug: string,
+): value is { readonly type: "genui-device-preview-spec"; readonly slug: string; readonly spec: Spec } {
+  if (!value || typeof value !== "object") return false;
+  const message = value as Record<string, unknown>;
+  if (message.type !== "genui-device-preview-spec" || message.slug !== slug) {
+    return false;
+  }
+  const spec = message.spec;
+  if (!spec || typeof spec !== "object" || Array.isArray(spec)) return false;
+  const candidate = spec as Record<string, unknown>;
+  return (
+    typeof candidate.root === "string" &&
+    candidate.elements !== null &&
+    typeof candidate.elements === "object" &&
+    !Array.isArray(candidate.elements)
+  );
+}
+
 export const PreviewPage: React.FC<PreviewPageProps> = ({
   slug,
   initialSubPath,
@@ -115,6 +136,9 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
   initialWireframeScene = "template",
 }) => {
   const template = useMemo(() => getTemplateBySlug(slug), [slug]);
+  const isDeviceFrame =
+    typeof window !== "undefined" &&
+    new URLSearchParams(window.location.search).get("deviceFrame") === "true";
 
   const isImmersiveTemplate = Boolean(template?.manifest.immersiveExperience);
   const isMonochromeArchive = slug === "ninety9-archive";
@@ -130,6 +154,9 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
   const wasPointerLockedRef = useRef(false);
   const [isRemixOpen, setIsRemixOpen] = useState(false);
   const [isWireframeMode, setIsWireframeMode] = useState(initialWireframeMode);
+  const [isWireframePreviewOpen, setIsWireframePreviewOpen] = useState(false);
+  const [isWireframePreviewExpanded, setIsWireframePreviewExpanded] =
+    useState(false);
   const [isXRayOpen, setIsXRayOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
 
@@ -144,6 +171,8 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
     );
     setLightModeRestored(false);
     setIsWireframeMode(initialWireframeMode);
+    setIsWireframePreviewOpen(false);
+    setIsWireframePreviewExpanded(false);
     wasPointerLockedRef.current = false;
   }, [slug, template, initialSubPath, initialWireframeMode]);
 
@@ -229,6 +258,7 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
     readonly sceneElements: readonly unknown[];
   } | null>(null);
   const [currentSpec, setCurrentSpec] = useState<Spec | null>(() => {
+    if (isDeviceFrame) return null;
     if ((!instantStreamForTest && !isImmersiveTemplate) || !template) {
       return null;
     }
@@ -335,7 +365,7 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
 
   // Load page spec when template or activePageId changes
   useEffect(() => {
-    if (!template) return;
+    if (!template || isDeviceFrame) return;
     const baseSpec =
       template.pageSpecs[activePageId] ??
       Object.values(template.pageSpecs)[0] ??
@@ -343,7 +373,55 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
     if (!baseSpec) return;
     setSpecHistory([]);
     streamSpecJsonl(specToJsonlStream(baseSpec));
-  }, [template, activePageId, streamSpecJsonl]);
+  }, [template, activePageId, streamSpecJsonl, isDeviceFrame]);
+
+  useEffect(() => {
+    if (!isDeviceFrame || typeof window === "undefined") return;
+
+    let readyRetryTimer: number | undefined;
+    const onParentMessage = (event: MessageEvent) => {
+      if (
+        event.origin !== window.location.origin ||
+        event.source !== window.parent ||
+        !isDevicePreviewSpecMessage(event.data, slug)
+      ) {
+        return;
+      }
+
+      streamGenerationRef.current += 1;
+      compilerRef.current = null;
+      setWireframeSnapshot(null);
+      setCurrentSpec({ ...event.data.spec });
+      setHealedDiagnostics({});
+      setIsStreaming(false);
+      setSpecHistory((previous) => [...previous.slice(-24), event.data.spec]);
+      timeTravelStore.reset(
+        event.data.spec.state ?? template?.initialState ?? {},
+      );
+      if (readyRetryTimer !== undefined) {
+        window.clearInterval(readyRetryTimer);
+      }
+      window.parent.postMessage(
+        { type: "genui-device-preview-spec-applied", slug },
+        window.location.origin,
+      );
+    };
+
+    window.addEventListener("message", onParentMessage);
+    const announceReady = () =>
+      window.parent.postMessage(
+        { type: "genui-device-preview-ready", slug },
+        window.location.origin,
+      );
+    announceReady();
+    readyRetryTimer = window.setInterval(announceReady, 500);
+    return () => {
+      window.removeEventListener("message", onParentMessage);
+      if (readyRetryTimer !== undefined) {
+        window.clearInterval(readyRetryTimer);
+      }
+    };
+  }, [isDeviceFrame, slug, template, timeTravelStore]);
 
   const handleSubmitRemixPrompt = useCallback(
     (prompt: string) => {
@@ -511,7 +589,7 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
     !isFullscreen &&
     !isWireframeMode;
   const isFullBleedViewport =
-    (isFullscreen || isImmersedHidden) && !isWireframeMode;
+    (isFullscreen || isImmersedHidden || isDeviceFrame) && !isWireframeMode;
 
   return (
     <div
@@ -523,7 +601,7 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
           : "bg-[#FAFAFA] text-[#09090B]"
       }`}
     >
-      {!isImmersedHidden ? (
+      {isDeviceFrame ? null : !isImmersedHidden ? (
         <StudioHud
           manifest={template.manifest}
           activePageId={activePageId}
@@ -537,7 +615,11 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
           isRemixOpen={isRemixOpen}
           onToggleRemix={() => setIsRemixOpen((v) => !v)}
           isWireframeMode={isWireframeMode}
-          onToggleWireframe={() => setIsWireframeMode((v) => !v)}
+          onToggleWireframe={() => {
+            setIsWireframeMode((v) => !v);
+            setIsWireframePreviewOpen(false);
+            setIsWireframePreviewExpanded(false);
+          }}
           onOpenXRay={() => setIsXRayOpen(true)}
           onOpenExport={() => setIsExportOpen(true)}
           onNavigateHome={onNavigateHome}
@@ -634,24 +716,75 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
       )}
 
       <main
-        className={`flex-1 flex justify-center min-w-0 ${
+        className={`flex min-w-0 flex-1 flex-col items-center ${
           isFullBleedViewport ? "p-0" : "p-3 sm:p-5 lg:p-6 bg-[#FAFAFA]"
         }`}
       >
+        {isWireframeMode && (
+          <div
+            role="group"
+            aria-label="Wireframe workspace view"
+            data-testid="wireframe-view-switcher"
+            className="mb-3 grid w-full max-w-[1760px] grid-cols-2 gap-1 rounded-xl border border-[#E4E4E7] bg-white p-1 shadow-sm 2xl:hidden"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setIsWireframePreviewOpen(false);
+                setIsWireframePreviewExpanded(false);
+              }}
+              aria-pressed={!isWireframePreviewOpen}
+              data-testid="wireframe-show-canvas-btn"
+              className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-1 cursor-pointer ${
+                !isWireframePreviewOpen
+                  ? "bg-[#09090B] text-white shadow-sm"
+                  : "text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B]"
+              }`}
+            >
+              <PenTool aria-hidden="true" className="h-4 w-4" />
+              Canvas
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsWireframePreviewOpen(true);
+                setIsWireframePreviewExpanded(false);
+              }}
+              aria-pressed={isWireframePreviewOpen}
+              data-testid="wireframe-show-preview-btn"
+              className={`inline-flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-1 cursor-pointer ${
+                isWireframePreviewOpen
+                  ? "bg-[#09090B] text-white shadow-sm"
+                  : "text-[#52525B] hover:bg-[#F4F4F5] hover:text-[#09090B]"
+              }`}
+            >
+              <Monitor aria-hidden="true" className="h-4 w-4" />
+              Preview
+            </button>
+          </div>
+        )}
         <div
           className={
             isWireframeMode
-              ? "grid w-full max-w-[1760px] grid-cols-1 xl:grid-cols-12 gap-3 sm:gap-5 items-start"
+              ? "grid w-full max-w-[1760px] grid-cols-1 items-start gap-3 sm:gap-5 2xl:grid-cols-12"
               : "contents"
           }
         >
           {isWireframeMode && (
-            <div className="xl:col-span-6 min-w-0">
+            <div
+              className={
+                isWireframePreviewOpen
+                  ? isWireframePreviewExpanded
+                    ? "hidden"
+                    : "hidden min-w-0 2xl:col-span-6 2xl:block"
+                  : "min-w-0 2xl:col-span-12"
+              }
+            >
               <Suspense
                 fallback={
                   <div
                     data-testid="wireframe-architect-loading"
-                    className="hub-card flex min-h-[640px] items-center justify-center font-mono text-xs text-[#52525B]"
+                    className="hub-card flex h-[calc(100dvh-13rem)] min-h-[620px] max-h-[920px] items-center justify-center font-mono text-xs text-[#52525B]"
                   >
                     Loading Wireframe Architect (@excalidraw/excalidraw)...
                   </div>
@@ -668,6 +801,11 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
                       : template.manifest.theme.defaultColorScheme
                   }
                   initialScene={initialWireframeScene}
+                  isPreviewOpen={isWireframePreviewOpen}
+                  onTogglePreview={() => {
+                    setIsWireframePreviewOpen((isOpen) => !isOpen);
+                    setIsWireframePreviewExpanded(false);
+                  }}
                   onCompiledSpec={handleWireframeCompiled}
                 />
               </Suspense>
@@ -677,11 +815,17 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
           <div
             className={
               isWireframeMode
-                ? "xl:col-span-6 flex justify-center min-w-0 w-full"
+                ? isWireframePreviewOpen
+                  ? isWireframePreviewExpanded
+                    ? "flex w-full min-w-0 flex-col justify-center 2xl:col-span-12"
+                    : "flex w-full min-w-0 flex-col justify-center 2xl:col-span-6"
+                  : "hidden"
                 : "contents"
             }
           >
             <div
+              id="viewport-stage"
+              aria-labelledby={isWireframeMode ? "wireframe-preview-heading" : undefined}
               data-testid="viewport-stage"
               data-viewport={
                 isFullscreen
@@ -691,28 +835,45 @@ export const PreviewPage: React.FC<PreviewPageProps> = ({
                     : viewport
               }
               className={`studio-viewport-stage min-w-0 overflow-hidden ${
-                isFullBleedViewport
-                  ? "w-full min-h-dvh"
-                  : `${VIEWPORT_WIDTH_CLASS[viewport]} rounded-xl border border-[#E4E4E7] shadow-[0_12px_36px_-16px_rgba(9,9,11,0.12)]`
+                isWireframeMode
+                  ? "h-[calc(100dvh-13rem)] min-h-[620px] max-h-[920px] w-full rounded-xl border border-[#D4D4D8] shadow-[0_16px_48px_-22px_rgba(9,9,11,0.3)]"
+                  : isFullBleedViewport
+                    ? "w-full min-h-dvh"
+                    : `${VIEWPORT_WIDTH_CLASS[viewport]} rounded-xl border border-[#E4E4E7] shadow-[0_12px_36px_-16px_rgba(9,9,11,0.12)]`
               }`}
             >
-              <ScopedTemplateContainer
-                slug={template.manifest.slug}
-                themeCss={template.themeCss}
-                theme={template.manifest.theme}
-                colorSchemeOverride={lightModeRestored ? "light" : undefined}
-              >
-                <JSONUIProvider registry={safeRegistry} store={timeTravelStore}>
-                  <SafeGenUIRenderer
+              {isWireframeMode ? (
+                isWireframePreviewOpen ? (
+                  <DeviceViewportPreview
+                    viewport={viewport}
+                    onChangeViewport={setViewport}
+                    slug={template.manifest.slug}
                     spec={currentSpec}
-                    registry={safeRegistry}
-                    catalog={template.catalog}
-                    loading={isStreaming}
-                    telemetryTracker={telemetryTracker}
-                    healedDiagnostics={healedDiagnostics}
+                    isExpanded={isWireframePreviewExpanded}
+                    onToggleExpanded={() =>
+                      setIsWireframePreviewExpanded((expanded) => !expanded)
+                    }
                   />
-                </JSONUIProvider>
-              </ScopedTemplateContainer>
+                ) : null
+              ) : (
+                <ScopedTemplateContainer
+                  slug={template.manifest.slug}
+                  themeCss={template.themeCss}
+                  theme={template.manifest.theme}
+                  colorSchemeOverride={lightModeRestored ? "light" : undefined}
+                >
+                  <JSONUIProvider registry={safeRegistry} store={timeTravelStore}>
+                    <SafeGenUIRenderer
+                      spec={currentSpec}
+                      registry={safeRegistry}
+                      catalog={template.catalog}
+                      loading={isStreaming}
+                      telemetryTracker={telemetryTracker}
+                      healedDiagnostics={healedDiagnostics}
+                    />
+                  </JSONUIProvider>
+                </ScopedTemplateContainer>
+              )}
             </div>
           </div>
         </div>

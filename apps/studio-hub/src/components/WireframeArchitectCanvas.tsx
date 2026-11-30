@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Copy,
   Download,
+  Eye,
+  EyeOff,
   GitBranch,
   Plus,
   RefreshCw,
@@ -36,6 +38,8 @@ export interface WireframeArchitectCanvasProps {
   readonly colorScheme?: "dark" | "light";
   /** `template` (default) seeds the canvas from `baseSpec`; `sample` loads the sample wireframe. */
   readonly initialScene?: WireframeInitialScene;
+  readonly isPreviewOpen: boolean;
+  readonly onTogglePreview: () => void;
   /** Called after every compile with the result and the scene elements it was compiled from. */
   readonly onCompiledSpec: (
     result: ExcalidrawCompileResult,
@@ -78,6 +82,8 @@ export const WireframeArchitectCanvas: React.FC<WireframeArchitectCanvasProps> =
   baseSpec,
   colorScheme = "dark",
   initialScene = "template",
+  isPreviewOpen,
+  onTogglePreview,
   onCompiledSpec,
 }) => {
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null);
@@ -309,7 +315,7 @@ export const WireframeArchitectCanvas: React.FC<WireframeArchitectCanvasProps> =
     <section
       data-testid="wireframe-architect-panel"
       aria-label="Wireframe Architect spatial whiteboard"
-      className="hub-card flex flex-col text-[#09090B] overflow-hidden min-h-[520px] sm:min-h-[640px]"
+      className="hub-card flex h-[calc(100dvh-13rem)] min-h-[620px] max-h-[920px] flex-col overflow-hidden text-[#09090B]"
     >
       {/* Top Action Toolbar following modern-web-guidance role="toolbar" pattern */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#E4E4E7] bg-white px-3 py-2.5 sm:px-4">
@@ -328,6 +334,26 @@ export const WireframeArchitectCanvas: React.FC<WireframeArchitectCanvasProps> =
             {latestResult.compiledNodeCount} blocks ·{" "}
             {latestResult.stateBindings.length} bindings
           </span>
+          <button
+            type="button"
+            onClick={onTogglePreview}
+            aria-pressed={isPreviewOpen}
+            aria-controls="viewport-stage"
+            aria-label={isPreviewOpen ? "Hide live preview" : "Show live preview"}
+            data-testid="wireframe-toggle-preview-btn"
+            className={`ml-auto inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-[#2563EB] focus-visible:outline-offset-2 cursor-pointer ${
+              isPreviewOpen
+                ? "border-[#1D4ED8] bg-[#1D4ED8] text-white hover:bg-[#1E40AF]"
+                : "border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8] hover:bg-[#DBEAFE]"
+            }`}
+          >
+            {isPreviewOpen ? (
+              <EyeOff aria-hidden="true" className="h-3.5 w-3.5" />
+            ) : (
+              <Eye aria-hidden="true" className="h-3.5 w-3.5" />
+            )}
+            <span>{isPreviewOpen ? "Hide preview" : "Preview"}</span>
+          </button>
         </div>
 
         <div
@@ -463,8 +489,8 @@ export const WireframeArchitectCanvas: React.FC<WireframeArchitectCanvasProps> =
       )}
 
       {/* White-Paper Excalidraw Canvas + Docked Right-Hand Wireframe Stencil Library */}
-      <div className="flex flex-1 min-h-[420px] w-full bg-white sm:min-h-[560px]">
-        <div className="relative flex-1 min-h-[420px] min-w-0 sm:min-h-[560px]">
+      <div className="flex min-h-0 w-full flex-1 bg-white">
+        <div className="relative min-h-[360px] min-w-0 flex-1">
           <Excalidraw
             theme="light"
             excalidrawAPI={(api) => {
@@ -502,7 +528,9 @@ export const WireframeArchitectCanvas: React.FC<WireframeArchitectCanvasProps> =
         {/* Docked Right-Hand Wireframe Stencil Library */}
         <aside
           aria-label="Wireframe Stencil Library"
-          className="hidden md:flex w-56 shrink-0 flex-col justify-between border-l border-[#E4E4E7] bg-[#FAFAFA] p-3.5"
+          className={`hidden w-56 shrink-0 flex-col justify-between border-l border-[#E4E4E7] bg-[#FAFAFA] p-3.5 md:flex ${
+            isPreviewOpen ? "2xl:hidden" : ""
+          }`}
         >
           <div className="space-y-3 overflow-y-auto pr-0.5">
             <div className="flex items-center justify-between border-b border-[#E4E4E7] pb-2">
