@@ -13,7 +13,10 @@ import type {
   FractionalIndex,
   NonDeleted,
 } from "@excalidraw/excalidraw/element/types";
-import { createSkeletonRectAndText } from "./excalidraw-compiler.js";
+import {
+  createSkeletonRectAndText,
+  toFractionalIndex,
+} from "./excalidraw-compiler.js";
 
 const DETERMINISTIC_UPDATED_AT = 1_760_000_000_000;
 const BLOCK_WIDTH = 380;
@@ -234,7 +237,7 @@ function createLabelledArrow(options: {
     seed: 700 + options.indexNum,
     version: 1,
     versionNonce: 1700 + options.indexNum,
-    index: `z${options.indexNum}` as FractionalIndex,
+    index: toFractionalIndex(10_000 + options.indexNum * 2),
     isDeleted: false,
     groupIds: [],
     frameId: null,
@@ -274,7 +277,7 @@ function createLabelledArrow(options: {
     seed: 900 + options.indexNum,
     version: 1,
     versionNonce: 1900 + options.indexNum,
-    index: `z${options.indexNum}t` as FractionalIndex,
+    index: toFractionalIndex(10_000 + options.indexNum * 2 + 1),
     isDeleted: false,
     groupIds: [],
     frameId: null,
@@ -351,7 +354,7 @@ export function specToExcalidrawScene(
     seed: 1,
     version: 1,
     versionNonce: 11,
-    index: "a0" as FractionalIndex,
+    index: toFractionalIndex(0),
     isDeleted: false,
     groupIds: [],
     frameId: null,
@@ -496,11 +499,15 @@ export function specToExcalidrawScene(
     elements.push(arrowEl, labelEl);
   }
 
+  const normalizedElements = elements.map(
+    (el, i) => ({ ...el, index: toFractionalIndex(i) }) as NonDeleted<ExcalidrawElement>,
+  );
+
   return {
     type: "excalidraw",
     version: 2,
     source: "https://genui-studio.dev",
-    elements,
+    elements: normalizedElements,
     appState: {
       gridSize: 20,
       viewBackgroundColor: "#0f172a",

@@ -6,7 +6,10 @@ import type {
   FractionalIndex,
   NonDeleted,
 } from "@excalidraw/excalidraw/element/types";
-import { createSkeletonRectAndText } from "./excalidraw-compiler.js";
+import {
+  createSkeletonRectAndText,
+  toFractionalIndex,
+} from "./excalidraw-compiler.js";
 
 export {
   SAMPLE_WIREFRAME_FALLBACK_SLUG,
@@ -53,7 +56,7 @@ export function buildSampleWireframeElements(): readonly NonDeleted<ExcalidrawEl
     seed: 1,
     version: 1,
     versionNonce: 11,
-    index: "a0" as FractionalIndex,
+    index: toFractionalIndex(0),
     isDeleted: false,
     groupIds: [],
     frameId: null,
@@ -142,7 +145,7 @@ export function buildSampleWireframeElements(): readonly NonDeleted<ExcalidrawEl
     seed: 777,
     version: 1,
     versionNonce: 888,
-    index: "a8" as FractionalIndex,
+    index: toFractionalIndex(80),
     isDeleted: false,
     groupIds: [],
     frameId: null,
@@ -181,7 +184,7 @@ export function buildSampleWireframeElements(): readonly NonDeleted<ExcalidrawEl
     seed: 779,
     version: 1,
     versionNonce: 889,
-    index: "a9" as FractionalIndex,
+    index: toFractionalIndex(81),
     isDeleted: false,
     groupIds: [],
     frameId: null,
@@ -234,7 +237,7 @@ export function buildDashboardSampleWireframeElements(): readonly NonDeleted<Exc
     seed: 201,
     version: 1,
     versionNonce: 211,
-    index: "b0" as FractionalIndex,
+    index: toFractionalIndex(0),
     isDeleted: false,
     groupIds: [],
     frameId: null,
@@ -326,7 +329,7 @@ export function buildDashboardSampleWireframeElements(): readonly NonDeleted<Exc
     seed: 901,
     version: 1,
     versionNonce: 911,
-    index: "b8" as FractionalIndex,
+    index: toFractionalIndex(80),
     isDeleted: false,
     groupIds: [],
     frameId: null,
@@ -365,7 +368,7 @@ export function buildDashboardSampleWireframeElements(): readonly NonDeleted<Exc
     seed: 902,
     version: 1,
     versionNonce: 912,
-    index: "b9" as FractionalIndex,
+    index: toFractionalIndex(81),
     isDeleted: false,
     groupIds: [],
     frameId: null,

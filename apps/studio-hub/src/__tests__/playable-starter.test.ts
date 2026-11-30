@@ -6,6 +6,11 @@ import { buildFlowGraph } from "../lib/flow-graph.js";
 import { applyPivotMacro, PIVOT_MACROS } from "../lib/pivot-macros.js";
 import { createPlayableSession, verifyWinnability } from "../lib/playable-session.js";
 import { createPlayableStarter, PLAYABLE_FUZZ_SETTINGS } from "../lib/playable-starter.js";
+import {
+  buildDashboardSampleWireframeElements,
+  buildSampleWireframeElements,
+} from "../lib/sample-wireframe.js";
+import { specToExcalidrawScene } from "../lib/spec-to-excalidraw.js";
 import { playableCatalog } from "../playable/catalog.js";
 import { playableRegistry } from "../playable/components.js";
 
@@ -100,5 +105,30 @@ describe("Signal Relay Vault playable starter", () => {
     expect(graph.edges.some((e) => e.kind === "trigger" && e.from === "el:open-vault" && e.ruleId === "open-vault")).toBe(true);
     expect(graph.edges.some((e) => e.kind === "effect" && e.ruleId === "open-vault" && e.to === "out:win")).toBe(true);
     expect(graph.edges.some((e) => e.kind === "match" && e.ruleId === "signal-lost" && e.from === "st:/signal/seconds")).toBe(true);
+  });
+
+  it("emits strictly valid fractional-indexing order keys for Excalidraw scenes", () => {
+    const validKey = /^c[0-9A-Za-z]{3}$/;
+    const scenes = [
+      specToExcalidrawScene({
+        spec: starter.spec,
+        rules: starter.rules,
+        brief: starter.brief,
+        catalog: playableCatalog,
+      }).elements,
+      buildSampleWireframeElements(),
+      buildDashboardSampleWireframeElements(),
+    ];
+
+    for (const elements of scenes) {
+      expect(elements.length).toBeGreaterThan(0);
+      const seen = new Set<string>();
+      for (const el of elements) {
+        const key = String(el.index ?? "");
+        expect(key).toMatch(validKey);
+        expect(seen.has(key)).toBe(false);
+        seen.add(key);
+      }
+    }
   });
 });

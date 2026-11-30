@@ -1317,6 +1317,22 @@ function flattenMappingsPreOrder(
  * seeds and timestamps). Shared by the catalog library, the template starter scene and
  * the sample wireframe.
  */
+const FRACTIONAL_INDEX_DIGITS =
+  "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+/**
+ * Generates a strictly ascending, valid `fractional-indexing` order key for Excalidraw v0.18+.
+ * Leading `'c'` specifies a 3-digit base-62 integer part (`c000`..`czzz`, up to 238,328 elements)
+ * with no fractional suffix, preventing `Error: invalid order key` crashes (`z1`, `b0`, `a10`).
+ */
+export function toFractionalIndex(seq: number): FractionalIndex {
+  const clamped = Math.max(0, Math.min(238_327, Math.floor(seq)));
+  const d0 = Math.floor(clamped / 3844) % 62;
+  const d1 = Math.floor(clamped / 62) % 62;
+  const d2 = clamped % 62;
+  return `c${FRACTIONAL_INDEX_DIGITS[d0]}${FRACTIONAL_INDEX_DIGITS[d1]}${FRACTIONAL_INDEX_DIGITS[d2]}` as FractionalIndex;
+}
+
 export function createSkeletonRectAndText(options: {
   idPrefix: string;
   x: number;
@@ -1351,7 +1367,7 @@ export function createSkeletonRectAndText(options: {
     seed: options.indexBase + 11,
     version: 1,
     versionNonce: options.indexBase + 101,
-    index: `a${options.indexBase}` as FractionalIndex,
+    index: toFractionalIndex(options.indexBase * 2),
     isDeleted: false,
     groupIds: [],
     frameId: null,
@@ -1381,7 +1397,7 @@ export function createSkeletonRectAndText(options: {
     seed: options.indexBase + 29,
     version: 1,
     versionNonce: options.indexBase + 209,
-    index: `a${options.indexBase}z` as FractionalIndex,
+    index: toFractionalIndex(options.indexBase * 2 + 1),
     isDeleted: false,
     groupIds: [],
     frameId: null,
@@ -1545,7 +1561,7 @@ export function specToInitialExcalidrawElements(
     seed: 1,
     version: 1,
     versionNonce: 11,
-    index: "a0" as FractionalIndex,
+    index: toFractionalIndex(0),
     isDeleted: false,
     groupIds: [],
     frameId: null,
@@ -1622,7 +1638,7 @@ export function specToInitialExcalidrawElements(
       seed: 777,
       version: 1,
       versionNonce: 888,
-      index: "z0" as FractionalIndex,
+      index: toFractionalIndex(1000),
       isDeleted: false,
       groupIds: [],
       frameId: null,
