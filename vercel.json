@@ -6,39 +6,57 @@
       "framework": "vite",
       "installCommand": "pnpm install --frozen-lockfile",
       "buildCommand": "pnpm --filter @genui-studio/core build && pnpm --filter @genui-studio/templates build && pnpm --filter @genui-studio/app-cmos-cloud-bios build",
-      "outputDirectory": "dist"
+      "outputDirectory": "dist",
+      "rewrites": [
+        {
+          "source": "/((?!assets/|images/|.*\\.(?:html|js|css|svg|png|gif|jpg|jpeg|webp|woff2|ico|json|map)$).*)",
+          "destination": "/index.html"
+        }
+      ]
     },
     "ninety-nine-archive": {
       "root": "apps/ninety9-archive",
       "framework": "vite",
       "installCommand": "pnpm install --frozen-lockfile",
       "buildCommand": "pnpm --filter @genui-studio/core build && pnpm --filter @genui-studio/templates build && pnpm --filter @genui-studio/app-ninety9-archive build",
-      "outputDirectory": "dist"
+      "outputDirectory": "dist",
+      "rewrites": [
+        {
+          "source": "/((?!assets/|images/|.*\\.(?:html|js|css|svg|png|gif|jpg|jpeg|webp|woff2|ico|json|map)$).*)",
+          "destination": "/index.html"
+        }
+      ]
     },
     "studio-hub": {
       "root": "apps/studio-hub",
       "framework": "vite",
       "installCommand": "pnpm install --frozen-lockfile",
       "buildCommand": "pnpm --filter @genui-studio/core build && pnpm --filter @genui-studio/templates build && pnpm --filter @genui-studio/studio-hub build",
-      "outputDirectory": "dist"
+      "outputDirectory": "dist",
+      "rewrites": [
+        {
+          "source": "/((?!api/|assets/|images/|excalidraw-assets/|.*\\.(?:html|js|css|svg|png|gif|jpg|jpeg|webp|woff2|ico|json|map)$).*)",
+          "destination": "/index.html"
+        }
+      ]
     }
   },
   "rewrites": [
     {
       "source": "/cmos",
-      "destination": { "service": "cmos-cloud-bios" }
+      "destination": { "service": "cmos-cloud-bios", "path": "/" }
     },
     {
-      "source": "/cmos/(.*)",
-      "destination": { "service": "cmos-cloud-bios" }
+      "source": "/cmos/:path*",
+      "destination": { "service": "cmos-cloud-bios", "path": "/:path*" }
     },
     {
       "source": "/ninety9",
-      "destination": { "service": "ninety-nine-archive" }
+      "destination": { "service": "ninety-nine-archive", "path": "/" }
     },
     {
-      "source": "/ninety9/(.*)",
-      "destination": { "service": "ninety-nine-archive" }
+      "source": "/ninety9/:path*",
+      "destination": { "service": "ninety-nine-archive", "path": "/:path*" }
     },
     {
       "source": "/(.*)",
