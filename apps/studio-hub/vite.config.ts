@@ -144,6 +144,10 @@ function createGenuiArchitectProxyPlugin(env: Record<string, string>): Plugin {
           typeof parsed.temperature === "number" && Number.isFinite(parsed.temperature)
             ? Math.max(0, Math.min(2, parsed.temperature))
             : 0.2;
+        const maxTokens =
+          typeof parsed.max_tokens === "number" && Number.isFinite(parsed.max_tokens)
+            ? Math.round(Math.max(256, Math.min(16_384, parsed.max_tokens)))
+            : undefined;
 
         const upstreamController = new AbortController();
         const abortUpstream = () => {
@@ -171,6 +175,7 @@ function createGenuiArchitectProxyPlugin(env: Record<string, string>): Plugin {
               messages: parsed.messages,
               stream: true,
               temperature,
+              ...(maxTokens !== undefined ? { max_tokens: maxTokens } : {}),
             }),
             signal: upstreamController.signal,
           });

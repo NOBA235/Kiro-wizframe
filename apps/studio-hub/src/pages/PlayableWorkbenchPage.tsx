@@ -19,7 +19,7 @@ import { VibeReframeBar } from "../components/VibeReframeBar.js";
 import { downloadBytes } from "../lib/download.js";
 import { streamArchitectPatch, type FetchLike } from "../lib/llm-architect.js";
 import { applyPivotMacro } from "../lib/pivot-macros.js";
-import { createPlayableSession, verifyWinnability } from "../lib/playable-session.js";
+import { createPlayableSession, findUnplayableReasons, verifyWinnability } from "../lib/playable-session.js";
 import { createPlayableStarter, type PlayableBlueprint } from "../lib/playable-starter.js";
 import { describeEvent } from "../lib/rule-describe.js";
 import { specToExcalidrawScene } from "../lib/spec-to-excalidraw.js";
@@ -244,6 +244,12 @@ export const PlayableWorkbenchPage: React.FC<PlayableWorkbenchPageProps> = ({
             `Streaming: ${p.appliedPatchesCount} patches, ${Object.keys(p.spec.elements).length} elements, ${p.rules.length} rules`,
           ),
       });
+      const droppedNote =
+        result.droppedRulesCount > 0 ? ` ${result.droppedRulesCount} of its rules were invalid and dropped.` : "";
+      const unplayable = findUnplayableReasons(result.spec, result.rules);
+      if (unplayable.length > 0) {
+        throw new Error(`The model's result can't be played, so it was not loaded. ${unplayable.join(" ")}${droppedNote}`);
+      }
       session.load({
         brief: result.brief,
         spec: result.spec,
@@ -252,7 +258,15 @@ export const PlayableWorkbenchPage: React.FC<PlayableWorkbenchPageProps> = ({
         audit: result.audit,
       });
       if (result.audit) setInspectorOpen(true);
-      return `Applied ${result.appliedPatchesCount} patches: ${Object.keys(result.spec.elements).length} elements, ${result.rules.length} rules.`;
+      const elementCount = Object.keys(result.spec.elements).length;
+      const repairedNote =
+        result.repairs.length > 0 ? ` Fixed ${result.repairs.length} format mistake(s) in the model output.` : "";
+      // Same check as the "Verify Winnability" button, so the two never disagree.
+      const winCheck = verifyWinnability(session.getBlueprint());
+      const winNote = winCheck.passed
+        ? ""
+        : ` The fuzzer found no win in ${winCheck.totalRuns} sessions; check the rules.`;
+      return `Loaded ${elementCount} elements and ${result.rules.length} rules.${droppedNote}${repairedNote}${winNote}`;
     } finally {
       setIsStreaming(false);
       setStreamProgress(null);

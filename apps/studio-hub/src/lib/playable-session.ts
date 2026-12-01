@@ -12,10 +12,12 @@ import {
   type TimeTravelStateStore,
   type WebAudioSynth,
 } from "@genui-studio/core";
+import type { Spec } from "@json-render/core";
 import {
   fuzzPlaytestSpec,
   type PlaytestFuzzReport,
 } from "@genui-studio/core/testing";
+import { collectReachableElementKeys } from "./architect-repair.js";
 import { PLAYABLE_FUZZ_SETTINGS, type PlayableBlueprint } from "./playable-starter.js";
 
 const RECENT_TRACE_LIMIT = 10;
@@ -233,6 +235,46 @@ export function createPlayableSession(
       synth = null;
     },
   };
+}
+
+/**
+ * Reasons a generated spec + rules can't be played (empty = playable): no root, nothing
+ * rendered under the root, no valid rules, or no rule reacting to player input on an
+ * element that is actually on screen.
+ */
+export function findUnplayableReasons(spec: Spec, rules: readonly InteractionRule[]): string[] {
+  if (!spec.elements[spec.root]) {
+    return ["It has no root element, so nothing would render."];
+  }
+  const reasons: string[] = [];
+  const onScreen = collectReachableElementKeys(spec);
+  if (onScreen.size <= 1) {
+    reasons.push("Nothing is placed inside the root element, so the stage would be empty.");
+  }
+  if (rules.length === 0) {
+    reasons.push("None of its interaction rules passed validation.");
+    return reasons;
+  }
+  const reactsToPlayer = rules.some((rule) => {
+    if (rule.enabled === false) return false;
+    const trigger = rule.trigger;
+    switch (trigger.type) {
+      case "onClick":
+      case "onHover":
+      case "onDragStart":
+        return onScreen.has(trigger.elementKey);
+      case "onDrop":
+        return onScreen.has(trigger.targetElementKey);
+      case "onKeyPress":
+        return true;
+      default:
+        return false;
+    }
+  });
+  if (!reactsToPlayer) {
+    reasons.push("No rule reacts to a click, drag, drop or key press on an element that is on screen.");
+  }
+  return reasons;
 }
 
 /** "Verify Winnability": fuzzes the blueprint and requires a reachable `win`. */
