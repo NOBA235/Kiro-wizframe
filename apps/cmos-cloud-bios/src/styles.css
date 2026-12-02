@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source "../../../packages/templates/src/cmos-cloud-bios";
+@source "../../../packages/genui-core/src";
 
 html,
 body {

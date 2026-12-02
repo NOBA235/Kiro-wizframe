@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
@@ -321,5 +324,34 @@ describe("WizFrame — Interactive UI Workbench, Scoped Preview & HUD", () => {
     expect(exportHtml).toContain("npx genui-studio add ninety9-archive");
     expect(exportHtml).toContain("2. SKILL.md &amp; POWER.md");
     expect(exportHtml).toContain("3. Standalone Next.js .ZIP");
+  });
+
+  it("declares Tailwind v4 @source paths for workspace templates and core across all Vite apps", () => {
+    const testDir = path.dirname(fileURLToPath(import.meta.url));
+    const repoRoot = path.resolve(testDir, "../../../..");
+    const appStylesheets: readonly [string, readonly string[]][] = [
+      [
+        "apps/studio-hub/src/styles.css",
+        ["../../../packages/templates/src", "../../../packages/genui-core/src"],
+      ],
+      [
+        "apps/cmos-cloud-bios/src/styles.css",
+        ["../../../packages/templates/src/cmos-cloud-bios", "../../../packages/genui-core/src"],
+      ],
+      [
+        "apps/ninety9-archive/src/styles.css",
+        ["../../../packages/templates/src/ninety9-archive", "../../../packages/genui-core/src"],
+      ],
+    ];
+
+    for (const [relativeCssPath, expectedSources] of appStylesheets) {
+      const cssFile = path.join(repoRoot, relativeCssPath);
+      const cssContent = fs.readFileSync(cssFile, "utf8");
+      for (const relSource of expectedSources) {
+        expect(cssContent).toContain(`@source "${relSource}";`);
+        const resolvedSourceDir = path.resolve(path.dirname(cssFile), relSource);
+        expect(fs.existsSync(resolvedSourceDir)).toBe(true);
+      }
+    }
   });
 });

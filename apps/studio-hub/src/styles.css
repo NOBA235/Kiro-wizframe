@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source "../../../packages/templates/src";
+@source "../../../packages/genui-core/src";
 
 :root {
   color-scheme: light;

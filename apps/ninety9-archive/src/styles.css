@@ -1,4 +1,6 @@
 @import "tailwindcss";
+@source "../../../packages/templates/src/ninety9-archive";
+@source "../../../packages/genui-core/src";
 
 html,
 body {

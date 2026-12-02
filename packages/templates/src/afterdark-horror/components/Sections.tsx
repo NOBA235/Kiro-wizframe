@@ -174,14 +174,38 @@ const AfterdarkViewportExperience: React.FC<{
     };
   }, []);
 
-  // Enter key wakes Scene 01 shutdown sequence globally; genui:toggle-debug toggles ?debug=true HUD
+  // Enter/Space wakes Scene 01 shutdown or activates Enter Cemetery when unfocused; genui:toggle-debug toggles ?debug=true HUD
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.closest("button, a[href], input, textarea, select, summary")
+      ) {
+        return;
+      }
       const state = useAfterdarkStore.getState();
       if (state.phase === "shutdown" && (e.key === "Enter" || e.key === " ")) {
         e.preventDefault();
         getAfterdarkSoundscape().initAndStart();
         state.startSequence();
+      } else if (
+        state.phase === "typography" &&
+        state.typographyStep >= 4 &&
+        (e.key === "Enter" || e.key === " ")
+      ) {
+        e.preventDefault();
+        getAfterdarkSoundscape().initAndStart();
+        state.beginGateTransition();
+        const canvas = stageRef.current?.querySelector("canvas");
+        try {
+          const res = canvas?.requestPointerLock?.() as Promise<void> | undefined;
+          if (res && typeof res.catch === "function") {
+            res.catch(() => {});
+          }
+        } catch {
+          // Ignore in unsupported environments
+        }
       }
     };
     const onToggleDebug = () => {

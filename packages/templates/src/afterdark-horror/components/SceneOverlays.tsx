@@ -84,6 +84,14 @@ export const SceneOverlays: React.FC<SceneOverlaysProps> = ({
   const [knobOffset, setKnobOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [gateWarningVisible, setGateWarningVisible] = useState(false);
   const prevPhaseRef = useRef(phase);
+  const enterCemeteryBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  // Move focus to the primary CTA when the opening sequence reveals ENTER THE CEMETERY
+  useEffect(() => {
+    if (phase === "typography" && typographyStep >= 4) {
+      enterCemeteryBtnRef.current?.focus({ preventScroll: true });
+    }
+  }, [phase, typographyStep]);
 
   // Ghostly warning the moment the gate locks behind the player
   useEffect(() => {
@@ -224,10 +232,11 @@ export const SceneOverlays: React.FC<SceneOverlaysProps> = ({
               {typographyStep >= 4 ? (
                 <div className="afterdark-reveal-text pt-4 flex flex-col items-center gap-3">
                   <button
+                    ref={enterCemeteryBtnRef}
                     type="button"
                     onClick={handleEnterCemetery}
                     data-testid="enter-cemetery-btn"
-                    className="min-h-[44px] border border-red-700/70 bg-red-950/35 px-8 py-3 font-mono text-xs font-semibold tracking-[0.28em] text-red-100 shadow-[0_0_32px_rgba(185,28,28,0.28)] transition hover:border-red-500 hover:bg-red-900/50 cursor-pointer"
+                    className="min-h-[44px] border border-red-700/70 bg-red-950/35 px-8 py-3 font-mono text-xs font-semibold tracking-[0.28em] text-red-100 shadow-[0_0_32px_rgba(185,28,28,0.28)] transition hover:border-red-500 hover:bg-red-900/50 active:scale-[0.98] cursor-pointer"
                   >
                     ENTER THE CEMETERY
                   </button>
