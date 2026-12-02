@@ -240,9 +240,14 @@ describe("Playable workbench in a real DOM (Phase 4 gate)", () => {
     fire(element("charge-relay"), "click");
     expect(charge()).toBe(1);
 
-    // 12. Freeform text without an LLM endpoint is refused honestly (no fake NLP).
+    // 12. Freeform text without an LLM endpoint is refused honestly (no fake NLP). The bar first
+    // waits for the server key check (/api/architect/status, unreachable in jsdom).
     setFieldValue(byTestId<HTMLTextAreaElement>("vibe-prompt-input"), "make it a submarine airlock");
     fire(byTestId("vibe-submit-btn"), "click");
+    await waitFor(
+      () => container!.querySelector('[data-testid="llm-config-required"]') !== null,
+      "LLM configuration warning",
+    );
     expect(byTestId("llm-config-required").textContent).toContain("need an LLM");
     expect(byTestId("model-drawer")).toBeTruthy();
     expect(element("charge-relay").textContent).toContain("Charge relay");

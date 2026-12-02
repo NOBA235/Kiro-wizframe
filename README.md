@@ -121,11 +121,16 @@ npx genui-studio export-skill saas-dashboard-starter --out ./skill-pack.zip
 npx genui-studio export saas-dashboard-starter --out ./starter.zip
 ```
 
-### Optional BYO-LLM Authoring
+### LLM Authoring (Quick Vibe & Master Prompt)
 
-Freeform streaming in [`llm-architect.ts`](./apps/studio-hub/src/lib/llm-architect.ts) is optional and supports OpenAI-compatible endpoints (OpenAI, OpenRouter, Yantra AI `https://api.aitklabs.in/v1`, Ollama `http://localhost:11434/v1`) and Google Gemini SSE with snapshot rollback on error.
+Freeform prompts stream through a server-side proxy ([`server/architect-proxy.ts`](./apps/studio-hub/server/architect-proxy.ts), `POST /api/architect/stream`) that adds your `GENUI_LLM_API_KEY`. The key stays on the server and never reaches the browser. Visitors don't need a key of their own.
 
-To use the local Vite dev proxy (`POST /api/architect/stream`), copy [`.env.example`](./.env.example) to `.env.local`, set `GENUI_LLM_API_KEY`, and restart `pnpm dev:hub`.
+- **Local:** put `GENUI_LLM_API_KEY` in `.env` or `.env.local` (see [`.env.example`](./.env.example)) and restart `pnpm dev:hub` or `vite preview`.
+- **Vercel:** add `GENUI_LLM_API_KEY` (and optionally `GENUI_LLM_MODEL` / `GENUI_LLM_BASE_URL`) in the project's Environment Variables and redeploy. The functions in [`apps/studio-hub/api/architect/`](./apps/studio-hub/api/architect) serve the same proxy.
+
+The deployed proxy spends your key for every visitor. It uses the server's model, caps output tokens, rejects other origins, and limits each IP to `GENUI_LLM_RATE_LIMIT` requests per 10 minutes (default 20). Also set a spend limit on the key itself.
+
+Users can still choose **Use my own key instead** in Model settings. [`llm-architect.ts`](./apps/studio-hub/src/lib/llm-architect.ts) supports OpenAI-compatible endpoints (OpenAI, OpenRouter, Yantra AI `https://api.aitklabs.in/v1`, Ollama `http://localhost:11434/v1`) and Google Gemini SSE, with snapshot rollback on error.
 
 ### Offline Excalidraw Compiler
 

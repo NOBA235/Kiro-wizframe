@@ -348,7 +348,6 @@ export const PlayableWorkbenchPage: React.FC<PlayableWorkbenchPageProps> = ({
           onApplyMacro={applyMacro}
           isStreaming={isStreaming}
           streamProgress={streamProgress}
-          devProxyAvailable={Boolean(import.meta.env?.DEV)}
         />
 
         <section aria-label="Center stage" className="hub-card overflow-hidden">

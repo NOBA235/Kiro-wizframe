@@ -21,27 +21,52 @@ export interface VibeReframeBarProps {
   readonly onApplyMacro: (macroId: PivotMacroId) => string;
   readonly isStreaming: boolean;
   readonly streamProgress?: string | null;
-  /** Show the "Use dev proxy" option (only works under `vite dev`). */
-  readonly devProxyAvailable?: boolean;
+  /** Ask `/api/architect/status` whether the server has an LLM key (default: true). */
+  readonly serverProxyAvailable?: boolean;
 }
 
+interface ServerStatus {
+  readonly checked: boolean;
+  readonly configured: boolean;
+  readonly model?: string;
+  readonly provider?: string;
+}
+
+const UNCHECKED: ServerStatus = { checked: false, configured: false };
 const MAX_MARKDOWN_BYTES = 256 * 1024;
 const PROVIDER_IDS = Object.keys(LLM_PROVIDER_PRESETS) as LlmProviderPresetId[];
 
 const FIELD =
   "min-h-[36px] w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-[0.8125rem] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1351D8] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1351D8]";
 
+async function fetchServerStatus(signal: AbortSignal): Promise<ServerStatus> {
+  try {
+    const res = await fetch("/api/architect/status", { method: "GET", signal });
+    if (!res.ok) return { checked: true, configured: false };
+    const data = (await res.json()) as { proxyConfigured?: unknown; defaultModel?: unknown; provider?: unknown };
+    return {
+      checked: true,
+      configured: data.proxyConfigured === true,
+      ...(typeof data.defaultModel === "string" && data.defaultModel.trim() ? { model: data.defaultModel.trim() } : {}),
+      ...(typeof data.provider === "string" && data.provider.trim() ? { provider: data.provider.trim() } : {}),
+    };
+  } catch {
+    return { checked: true, configured: false };
+  }
+}
+
 /**
  * Dual-mode input: Quick Vibe or Master Prompt (.md), offline pivot macro chips, and a
- * model/endpoint drawer. Freeform text needs a configured LLM endpoint; without one the
- * bar says so instead of faking a result.
+ * model drawer. Freeform text goes through the server's key (`/api/architect/*`, backed by
+ * GENUI_LLM_API_KEY) when the server has one; users can optionally use their own key
+ * instead. With no key anywhere the bar says so instead of faking a result.
  */
 export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
   onSubmitPrompt,
   onApplyMacro,
   isStreaming,
   streamProgress = null,
-  devProxyAvailable = false,
+  serverProxyAvailable = true,
 }) => {
   const promptId = useId();
   const drawerId = useId();
@@ -55,69 +80,35 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
   const [baseUrl, setBaseUrl] = useState(LLM_PROVIDER_PRESETS.yantra.baseUrl);
   const [model, setModel] = useState(LLM_PROVIDER_PRESETS.yantra.defaultModel);
   const [apiKey, setApiKey] = useState("");
-  const [useDevProxy, setUseDevProxy] = useState(false);
-  const [proxyStatus, setProxyStatus] = useState<{
-    readonly checked: boolean;
-    readonly configured: boolean;
-    readonly baseUrl?: string;
-    readonly defaultModel?: string;
-  }>({ checked: false, configured: false });
+  const [useOwnKey, setUseOwnKey] = useState(false);
+  const [server, setServer] = useState<ServerStatus>(UNCHECKED);
+  // Read synchronously on submit, so a click right after load doesn't race the state update.
+  const serverRef = useRef<ServerStatus>(UNCHECKED);
+  const serverProbe = useRef<Promise<ServerStatus> | null>(null);
   const [status, setStatus] = useState<{ tone: "info" | "error" | "warn"; text: string } | null>(null);
 
-  // Auto-detect server-side .env.local proxy under `vite dev` so users with
-  // GENUI_LLM_API_KEY set don't have to manually check the proxy box.
   useEffect(() => {
-    if (!devProxyAvailable || typeof window === "undefined" || typeof fetch !== "function") {
-      return;
-    }
+    if (!serverProxyAvailable || typeof window === "undefined" || typeof fetch !== "function") return;
     const protocol = window.location?.protocol;
     if (protocol !== "http:" && protocol !== "https:") return;
-
     const controller = new AbortController();
-    void (async () => {
-      try {
-        const res = await fetch("/api/architect/status", {
-          method: "GET",
-          signal: controller.signal,
-        });
-        if (!res.ok) return;
-        const data = (await res.json()) as {
-          proxyConfigured?: boolean;
-          baseUrl?: string;
-          defaultModel?: string;
-        };
-        const isConfigured = data.proxyConfigured === true;
-        setProxyStatus({
-          checked: true,
-          configured: isConfigured,
-          ...(typeof data.baseUrl === "string" ? { baseUrl: data.baseUrl } : {}),
-          ...(typeof data.defaultModel === "string" ? { defaultModel: data.defaultModel } : {}),
-        });
-        if (isConfigured) {
-          setUseDevProxy(true);
-          if (typeof data.defaultModel === "string" && data.defaultModel.trim()) {
-            setModel(data.defaultModel.trim());
-          }
-          if (typeof data.baseUrl === "string" && data.baseUrl.trim()) {
-            setBaseUrl(data.baseUrl.trim());
-          }
-        }
-      } catch {
-        // Ignore in offline/test environments without a dev server.
+    serverProbe.current = fetchServerStatus(controller.signal).then((next) => {
+      if (!controller.signal.aborted) {
+        serverRef.current = next;
+        setServer(next);
       }
-    })();
+      return next;
+    });
     return () => controller.abort();
-  }, [devProxyAvailable]);
+  }, [serverProxyAvailable]);
 
   const preset = LLM_PROVIDER_PRESETS[provider];
-  const config: LlmArchitectConfig = {
-    provider,
-    baseUrl,
-    model,
-    ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
-    ...(devProxyAvailable && useDevProxy ? { useDevProxy: true } : {}),
-  };
-  const configured = isLlmConfigured(config);
+  const configFor = (current: ServerStatus): LlmArchitectConfig =>
+    current.configured && !useOwnKey
+      ? { provider, useDevProxy: true, ...(current.model ? { model: current.model } : {}) }
+      : { provider, baseUrl, model, ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}) };
+  const usingServer = server.configured && !useOwnKey;
+  const configured = isLlmConfigured(configFor(server));
 
   const updateText = (next: string) => {
     setText(next);
@@ -148,11 +139,19 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
   const submit = async () => {
     const prompt = text.trim();
     if (!prompt || isStreaming) return;
-    if (!configured) {
+    let current = serverRef.current;
+    if (!current.checked && !useOwnKey && serverProbe.current) {
+      setStatus({ tone: "info", text: "Checking the server's model settings…" });
+      current = await serverProbe.current;
+    }
+    const config = configFor(current);
+    if (!isLlmConfigured(config)) {
       setDrawerOpen(true);
       setStatus({
         tone: "warn",
-        text: "Freeform prompts need an LLM. Add an API key, a local Ollama URL or the dev proxy in Model settings. Without one, use a pivot macro below.",
+        text: current.configured
+          ? "Freeform prompts need an LLM. Enter your own key in Model settings, or switch back to the server's key."
+          : "Freeform prompts need an LLM, and this server has no key set (GENUI_LLM_API_KEY). Enter your own key in Model settings, or use an offline macro below.",
       });
       return;
     }
@@ -264,10 +263,11 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
             aria-controls={drawerId}
             onClick={() => setDrawerOpen((v) => !v)}
             data-testid="model-drawer-toggle"
+            title={usingServer ? `Using the server's model${server.model ? ` (${server.model})` : ""}` : "Model settings"}
             className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#475569] transition hover:border-[#BFDBFE] hover:bg-[#F8FAFC]"
           >
             <Settings2 aria-hidden="true" className="h-3.5 w-3.5" />
-            {devProxyAvailable && useDevProxy && proxyStatus.configured ? "Model · Proxy" : "Model"}
+            {usingServer ? "Model · Server" : "Model"}
             <span
               aria-label={configured ? "configured" : "not configured"}
               className={`h-1.5 w-1.5 rounded-full ${configured ? "bg-[#10B981]" : "bg-[#D4D4D8]"}`}
@@ -301,76 +301,87 @@ export const VibeReframeBar: React.FC<VibeReframeBarProps> = ({
         <div
           id={drawerId}
           data-testid="model-drawer"
-          className="grid gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 sm:grid-cols-2 lg:grid-cols-4"
+          className="space-y-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3"
         >
-          <label className="space-y-1 text-[0.6875rem] font-medium text-[#475569]">
-            Provider
-            <select
-              value={provider}
-              onChange={(e) => chooseProvider(e.target.value as LlmProviderPresetId)}
-              data-testid="llm-provider-select"
-              className={FIELD}
-            >
-              {PROVIDER_IDS.map((id) => (
-                <option key={id} value={id}>
-                  {LLM_PROVIDER_PRESETS[id].label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="space-y-1 text-[0.6875rem] font-medium text-[#475569]">
-            Base URL
-            <input type="url" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} className={`${FIELD} font-mono`} />
-          </label>
-          <label className="space-y-1 text-[0.6875rem] font-medium text-[#475569]">
-            Model
-            <input
-              type="text"
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              list={`${drawerId}-models`}
-              className={`${FIELD} font-mono`}
-            />
-            <datalist id={`${drawerId}-models`}>
-              {preset.suggestedModels.map((m) => (
-                <option key={m} value={m} />
-              ))}
-            </datalist>
-          </label>
-          <label className="space-y-1 text-[0.6875rem] font-medium text-[#475569]">
-            API key {preset.requiresApiKey ? "" : "(optional)"}
-            <input
-              type="password"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder={preset.keyHint}
-              autoComplete="off"
-              spellCheck={false}
-              data-testid="llm-api-key-input"
-              className={`${FIELD} font-mono`}
-            />
-          </label>
-          <p className="m-0 text-[0.6875rem] leading-relaxed text-[#64748B] sm:col-span-2 lg:col-span-4">
-            The key stays in this tab's memory and is sent only to the base URL above. Cloud providers may block
-            direct browser calls (CORS); local Ollama needs <code>OLLAMA_ORIGINS</code> set.
-            {devProxyAvailable ? (
-              <label className="ml-2 inline-flex cursor-pointer items-center gap-1.5 font-medium text-[#334155]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[0.75rem] text-[#334155]">
+            <p className="m-0" data-testid="server-model-status">
+              {server.configured
+                ? `The server has a key${server.provider ? ` for ${server.provider}` : ""}${server.model ? ` (model ${server.model})` : ""}. Nothing to set up.`
+                : server.checked
+                  ? "This server has no key. Set GENUI_LLM_API_KEY in .env (local) or in your hosting environment variables, or enter your own key below."
+                  : "Checking the server's model settings…"}
+            </p>
+            {server.configured ? (
+              <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium">
                 <input
                   type="checkbox"
-                  checked={useDevProxy}
-                  onChange={(e) => setUseDevProxy(e.target.checked)}
+                  checked={useOwnKey}
+                  onChange={(e) => setUseOwnKey(e.target.checked)}
+                  data-testid="use-own-key-toggle"
                   className="accent-[#1351D8]"
                 />
-                Use dev proxy (
-                {proxyStatus.checked
-                  ? proxyStatus.configured
-                    ? `active: ${proxyStatus.baseUrl ?? "env"}`
-                    : "copy .env.example → .env.local with GENUI_LLM_API_KEY & restart dev:hub"
-                  : "GENUI_LLM_API_KEY in .env.local"}
-                )
+                Use my own key instead
               </label>
             ) : null}
-          </p>
+          </div>
+
+          {usingServer ? null : (
+            <>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                <label className="space-y-1 text-[0.6875rem] font-medium text-[#475569]">
+                  Provider
+                  <select
+                    value={provider}
+                    onChange={(e) => chooseProvider(e.target.value as LlmProviderPresetId)}
+                    data-testid="llm-provider-select"
+                    className={FIELD}
+                  >
+                    {PROVIDER_IDS.map((id) => (
+                      <option key={id} value={id}>
+                        {LLM_PROVIDER_PRESETS[id].label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="space-y-1 text-[0.6875rem] font-medium text-[#475569]">
+                  Base URL
+                  <input type="url" value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} className={`${FIELD} font-mono`} />
+                </label>
+                <label className="space-y-1 text-[0.6875rem] font-medium text-[#475569]">
+                  Model
+                  <input
+                    type="text"
+                    value={model}
+                    onChange={(e) => setModel(e.target.value)}
+                    list={`${drawerId}-models`}
+                    className={`${FIELD} font-mono`}
+                  />
+                  <datalist id={`${drawerId}-models`}>
+                    {preset.suggestedModels.map((m) => (
+                      <option key={m} value={m} />
+                    ))}
+                  </datalist>
+                </label>
+                <label className="space-y-1 text-[0.6875rem] font-medium text-[#475569]">
+                  API key {preset.requiresApiKey ? "" : "(optional)"}
+                  <input
+                    type="password"
+                    value={apiKey}
+                    onChange={(e) => setApiKey(e.target.value)}
+                    placeholder={preset.keyHint}
+                    autoComplete="off"
+                    spellCheck={false}
+                    data-testid="llm-api-key-input"
+                    className={`${FIELD} font-mono`}
+                  />
+                </label>
+              </div>
+              <p className="m-0 text-[0.6875rem] leading-relaxed text-[#64748B]">
+                Your key stays in this tab's memory and is sent only to the base URL above. Cloud providers may block
+                direct browser calls (CORS); local Ollama needs <code>OLLAMA_ORIGINS</code> set.
+              </p>
+            </>
+          )}
         </div>
       ) : null}
 

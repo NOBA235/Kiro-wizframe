@@ -137,7 +137,10 @@ export interface LlmArchitectConfig {
   readonly baseUrl?: string;
   readonly apiKey?: string;
   readonly model?: string;
-  /** Route requests through the Vite dev proxy (/api/architect/stream) backed by .env.local */
+  /**
+   * Route requests through the server proxy (/api/architect/stream), which adds the server's
+   * GENUI_LLM_API_KEY. Served by vite dev / preview and by the Vercel function in api/architect/.
+   */
   readonly useDevProxy?: boolean;
   readonly devProxyUrl?: string;
   readonly temperature?: number;
@@ -220,7 +223,7 @@ export class LlmConfigurationRequiredError extends Error {
   constructor(message?: string) {
     super(
       message ??
-        "Freeform AI generation requires a configured LLM endpoint (Yantra AI / OpenAI / OpenRouter / Gemini API key, local Ollama URL, or .env.local dev proxy). Offline mode supports curated starters and deterministic Pivot Macros only.",
+        "Freeform AI generation requires an LLM: a server key (GENUI_LLM_API_KEY), your own Yantra AI / OpenAI / OpenRouter / Gemini key, or a local Ollama URL. Offline mode supports curated starters and deterministic Pivot Macros only.",
     );
     this.name = "LlmConfigurationRequiredError";
   }

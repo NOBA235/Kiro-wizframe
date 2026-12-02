@@ -5,224 +5,113 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import {
+  MAX_PROXY_BODY_BYTES,
+  readArchitectProxyConfig,
+  routeArchitectRequest,
+} from "./server/architect-proxy.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_LLM_BASE_URL = "https://api.aitklabs.in/v1";
-const DEFAULT_LLM_MODEL = "auto:fast";
-const MAX_PROXY_BODY_BYTES = 512 * 1024;
 
-function isLocalhostUrl(rawUrl: string): boolean {
-  try {
-    const parsed = new URL(rawUrl);
-    return (
-      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
-      (parsed.hostname === "localhost" ||
-        parsed.hostname === "127.0.0.1" ||
-        parsed.hostname === "::1")
-    );
-  } catch {
-    return false;
-  }
-}
+type NodeMiddleware = (req: IncomingMessage, res: ServerResponse, next: () => void) => void;
 
-function sendJson(res: ServerResponse, status: number, payload: unknown): void {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.end(JSON.stringify(payload));
-}
-
-function readRequestBody(req: IncomingMessage, maxBytes: number): Promise<string> {
+/** Buffers a Node request body, failing once it exceeds `maxBytes`. */
+function readRequestBody(req: IncomingMessage, maxBytes: number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let totalBytes = 0;
-
     req.on("data", (chunk: Buffer | string) => {
       const buf = typeof chunk === "string" ? Buffer.from(chunk, "utf8") : chunk;
       totalBytes += buf.byteLength;
       if (totalBytes > maxBytes) {
-        reject(new Error(`Request body exceeded ${maxBytes} bytes.`));
+        reject(new Error(`Request body exceeds ${maxBytes} bytes.`));
         req.destroy();
         return;
       }
       chunks.push(buf);
     });
-    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
-    req.on("error", (err) => reject(err));
+    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("error", reject);
   });
 }
 
+/**
+ * Serves `/api/architect/*` from the shared Web-standard handlers in server/architect-proxy.ts,
+ * the same code the Vercel functions in api/architect/ run. The key comes from `.env` /
+ * `.env.local` (repo root or this app) and stays on the Node server.
+ */
 function createGenuiArchitectProxyPlugin(env: Record<string, string>): Plugin {
-  const apiKey = (env.GENUI_LLM_API_KEY ?? process.env.GENUI_LLM_API_KEY ?? "").trim();
-  const baseUrl = (
-    env.GENUI_LLM_BASE_URL ??
-    process.env.GENUI_LLM_BASE_URL ??
-    DEFAULT_LLM_BASE_URL
-  )
-    .trim()
-    .replace(/\/+$/, "");
-  const defaultModel = (
-    env.GENUI_LLM_MODEL ??
-    process.env.GENUI_LLM_MODEL ??
-    DEFAULT_LLM_MODEL
-  ).trim();
+  // Local servers: no per-IP limit.
+  const config = readArchitectProxyConfig({ ...process.env, ...env }, { rateLimit: 0 });
 
-  const proxyConfigured = apiKey.length > 0 || isLocalhostUrl(baseUrl);
+  const middleware: NodeMiddleware = (req, res, next) => {
+    const rawUrl = req.url ?? "/";
+    if (!rawUrl.startsWith("/api/architect/")) {
+      next();
+      return;
+    }
+    void (async () => {
+      const controller = new AbortController();
+      res.on("close", () => controller.abort());
+      try {
+        const method = req.method ?? "GET";
+        const body =
+          method === "GET" || method === "HEAD"
+            ? undefined
+            : (await readRequestBody(req, MAX_PROXY_BODY_BYTES)).toString("utf8");
+        const headers = new Headers();
+        for (const [name, value] of Object.entries(req.headers)) {
+          if (typeof value === "string") headers.set(name, value);
+          else if (Array.isArray(value)) headers.set(name, value.join(", "));
+        }
+        const request = new Request(`http://${req.headers.host ?? "localhost"}${rawUrl}`, {
+          method,
+          headers,
+          ...(body ? { body } : {}),
+          signal: controller.signal,
+        });
+        const response = await routeArchitectRequest(request, config);
+        if (!response) {
+          next();
+          return;
+        }
+        res.statusCode = response.status;
+        response.headers.forEach((value, name) => res.setHeader(name, value));
+        if (!response.body) {
+          res.end();
+          return;
+        }
+        const reader = response.body.getReader();
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          if (value && !res.writableEnded) res.write(Buffer.from(value));
+        }
+        if (!res.writableEnded) res.end();
+      } catch (err) {
+        if (!res.headersSent) {
+          res.statusCode = controller.signal.aborted ? 499 : 400;
+          res.setHeader("Content-Type", "application/json; charset=utf-8");
+          res.end(
+            JSON.stringify({
+              code: controller.signal.aborted ? "CLIENT_ABORTED" : "BAD_REQUEST",
+              error: err instanceof Error ? err.message : "Request failed.",
+            }),
+          );
+        } else if (!res.writableEnded) {
+          res.end();
+        }
+      }
+    })();
+  };
 
   return {
-    name: "genui-architect-dev-proxy",
+    name: "genui-architect-proxy",
     configureServer(server) {
-      server.middlewares.use("/api/architect/status", (req, res, next) => {
-        if (req.method !== "GET") {
-          next();
-          return;
-        }
-        sendJson(res, 200, {
-          proxyConfigured,
-          baseUrl,
-          defaultModel,
-        });
-      });
-
-      server.middlewares.use("/api/architect/stream", async (req, res, next) => {
-        if (req.method !== "POST") {
-          next();
-          return;
-        }
-
-        if (!proxyConfigured) {
-          sendJson(res, 503, {
-            code: "LLM_NOT_CONFIGURED",
-            error:
-              "Server-side LLM proxy is not configured. Set GENUI_LLM_API_KEY in .env.local (e.g. Yantra AI yk_live_...) or configure an endpoint in the workbench.",
-          });
-          return;
-        }
-
-        let rawBody: string;
-        try {
-          rawBody = await readRequestBody(req, MAX_PROXY_BODY_BYTES);
-        } catch (err) {
-          sendJson(res, 413, {
-            code: "PAYLOAD_TOO_LARGE",
-            error: err instanceof Error ? err.message : "Failed to read request body.",
-          });
-          return;
-        }
-
-        let parsed: Record<string, unknown>;
-        try {
-          const candidate = JSON.parse(rawBody) as unknown;
-          if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
-            sendJson(res, 400, {
-              code: "INVALID_BODY",
-              error: "Expected JSON object body.",
-            });
-            return;
-          }
-          parsed = candidate as Record<string, unknown>;
-        } catch {
-          sendJson(res, 400, {
-            code: "INVALID_JSON",
-            error: "Request body is not valid JSON.",
-          });
-          return;
-        }
-
-        if (!Array.isArray(parsed.messages) || parsed.messages.length === 0) {
-          sendJson(res, 400, {
-            code: "MISSING_MESSAGES",
-            error: "Request body must include a non-empty messages array.",
-          });
-          return;
-        }
-
-        const requestedModel =
-          typeof parsed.model === "string" && parsed.model.trim().length > 0
-            ? parsed.model.trim()
-            : defaultModel;
-        const temperature =
-          typeof parsed.temperature === "number" && Number.isFinite(parsed.temperature)
-            ? Math.max(0, Math.min(2, parsed.temperature))
-            : 0.2;
-        const maxTokens =
-          typeof parsed.max_tokens === "number" && Number.isFinite(parsed.max_tokens)
-            ? Math.round(Math.max(256, Math.min(16_384, parsed.max_tokens)))
-            : undefined;
-
-        const upstreamController = new AbortController();
-        const abortUpstream = () => {
-          if (!upstreamController.signal.aborted) {
-            upstreamController.abort();
-          }
-        };
-        req.on("close", abortUpstream);
-        res.on("close", abortUpstream);
-
-        try {
-          const upstreamHeaders: Record<string, string> = {
-            "Content-Type": "application/json",
-            Accept: "text/event-stream",
-          };
-          if (apiKey.length > 0) {
-            upstreamHeaders.Authorization = `Bearer ${apiKey}`;
-          }
-
-          const upstreamResponse = await fetch(`${baseUrl}/chat/completions`, {
-            method: "POST",
-            headers: upstreamHeaders,
-            body: JSON.stringify({
-              model: requestedModel,
-              messages: parsed.messages,
-              stream: true,
-              temperature,
-              ...(maxTokens !== undefined ? { max_tokens: maxTokens } : {}),
-            }),
-            signal: upstreamController.signal,
-          });
-
-          if (!upstreamResponse.ok || !upstreamResponse.body) {
-            const errText = await upstreamResponse.text().catch(() => "");
-            sendJson(res, upstreamResponse.status || 502, {
-              code: "UPSTREAM_ERROR",
-              error:
-                errText.slice(0, 400) ||
-                `Upstream LLM returned HTTP ${upstreamResponse.status}.`,
-            });
-            return;
-          }
-
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
-          res.setHeader("Cache-Control", "no-cache, no-transform");
-          res.setHeader("Connection", "keep-alive");
-
-          const reader = upstreamResponse.body.getReader();
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            if (value && value.byteLength > 0 && !res.writableEnded) {
-              res.write(Buffer.from(value));
-            }
-          }
-          if (!res.writableEnded) {
-            res.end();
-          }
-        } catch (err) {
-          if (!res.headersSent) {
-            sendJson(res, upstreamController.signal.aborted ? 499 : 502, {
-              code: upstreamController.signal.aborted
-                ? "CLIENT_ABORTED"
-                : "UPSTREAM_NETWORK_ERROR",
-              error:
-                err instanceof Error
-                  ? err.message
-                  : "Upstream LLM request failed.",
-            });
-          } else if (!res.writableEnded) {
-            res.end();
-          }
-        }
-      });
+      server.middlewares.use(middleware);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(middleware);
     },
   };
 }

@@ -53,7 +53,9 @@ GenUi-kit/
 │                                            # exporter.ts, base-shell.ts, registry.ts, *.generated.ts
 ├── apps/                                    # WizFrame Web App & Foundation Examples (3 apps)
 │   ├── studio-hub/                          # WizFrame — Interactive UI Workbench (:5175)
-│   │   ├── vite.config.ts                   # Includes server-side /api/architect/stream & /api/architect/status dev proxy
+│   │   ├── vite.config.ts                   # Mounts the /api/architect/* LLM proxy on vite dev & preview
+│   │   ├── server/architect-proxy.ts        # Shared server-side LLM proxy (GENUI_LLM_API_KEY stays on the server)
+│   │   ├── api/architect/{status,stream}.ts # Vercel functions serving the same proxy in production
 │   │   ├── scripts/audit-wireframe-compiler.mjs
 │   │   └── src/                             # pages/{MarketplacePage,PreviewPage,PlayableWorkbenchPage}.tsx, playable/{catalog,components}.tsx,
 │   │                                        # components/{FlowMapView,VibeReframeBar,PlaytestTimelineBar,RuleInspectorDrawer,PlayableStage,PlayableExportDialog,...}.tsx,
