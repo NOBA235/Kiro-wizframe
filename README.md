@@ -9,9 +9,11 @@
 </p>
 
 <p align="center">
-  <a href="https://wizframe-workbench.vercel.app/play"><strong>Launch Workbench</strong></a>
+  <a href="https://youtu.be/PAvCuVA7ick"><strong>▶ Watch the Demo</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://wizframe-workbench.vercel.app/">App Home</a>
+  <a href="https://wizframe-workbench.vercel.app/"><strong>Live App</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://wizframe-workbench.vercel.app/play">Launch Workbench</a>
   &nbsp;·&nbsp;
   <a href="https://wizframe-workbench.vercel.app/ninety9">NINETY9</a>
   &nbsp;·&nbsp;
@@ -26,6 +28,17 @@
 ---
 
 WizFrame runs offline with zero API keys (optional BYO-LLM streaming is supported). It is built on [`@genui-studio/core`](./packages/genui-core) and [`@json-render`](https://github.com/vercel-labs/json-render) `v0.22.0` inside the `GenUI-kit` TypeScript monorepo.
+
+## Demo
+
+<p align="center">
+  <a href="https://youtu.be/PAvCuVA7ick">
+    <img src="https://img.youtube.com/vi/PAvCuVA7ick/maxresdefault.jpg" alt="Watch the WizFrame demo on YouTube" width="720" />
+  </a>
+</p>
+
+- **Demo video:** [youtu.be/PAvCuVA7ick](https://youtu.be/PAvCuVA7ick)
+- **Live app:** [wizframe-workbench.vercel.app](https://wizframe-workbench.vercel.app/) (no sign-up or API key needed to play)
 
 ## Quick Start
 
