@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/NOBA235/GenUI-kit/actions/workflows/ci.yml"><img src="https://github.com/NOBA235/GenUI-kit/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+  <a href="https://github.com/NOBA235/Kiro-wizframe/actions/workflows/ci.yml"><img src="https://github.com/NOBA235/Kiro-wizframe/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
 </p>
 
@@ -45,8 +45,8 @@ WizFrame runs offline with zero API keys (optional BYO-LLM streaming is supporte
 Requires Node.js `>= 22.18.0` and `pnpm@9.15.0`.
 
 ```bash
-git clone https://github.com/NOBA235/GenUI-kit.git
-cd GenUI-kit
+git clone https://github.com/NOBA235/Kiro-wizframe.git
+cd Kiro-wizframe
 pnpm install --frozen-lockfile
 pnpm -r build
 pnpm dev:hub
@@ -89,7 +89,7 @@ All four MIT-licensed apps run on the same [`@genui-studio/core`](./packages/gen
 
 | [**AFTERDARK 2.0**](https://wizframe-workbench.vercel.app/preview/afterdark-horror) | [**NINETY9**](https://wizframe-workbench.vercel.app/preview/ninety9-archive) |
 | :---: | :---: |
-| ![AFTERDARK 2.0](./docs/screenshots/app-afterdark.png) | ![NINETY9](./docs/screenshots/app-ninety9.png) |
+| ![AFTERDARK 2.0 demo](./docs/screenshots/afterdark_demo.gif) | ![NINETY9](./docs/screenshots/app-ninety9.png) |
 | 3D WebGL haunted cemetery (`Three.js` / `@react-three/fiber`) with 5 zones, procedural Web Audio, and a daylight Swiss-editorial breaker. | 1997 5-tone monochrome archive indexing 34 dossiers across 12 sectors, with CRT scanlines, 99.4 MHz transmitter, and 3 canvas games. |
 
 | [**BIOS // NECROMANCER**](https://wizframe-workbench.vercel.app/preview/cmos-cloud-bios) | [**CHIMERA // LAB**](https://wizframe-workbench.vercel.app/preview/neuro-chimera-synth) |
